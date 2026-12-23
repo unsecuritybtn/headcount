@@ -9,15 +9,18 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
-  <header class="bg-slate-900 text-white p-4 shadow">
-    <div class="max-w-6xl mx-auto flex justify-between items-center gap-3">
-      <h1 class="text-base sm:text-lg font-bold">DrukSafe — Admin & Warden Portal</h1>
+  <header class="bg-slate-900 text-white p-4 shadow sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <h1 class="text-base sm:text-lg font-bold">DrukSafe — Admin & Warden Portal</h1>
+        <span id="adminRoleBadge" class="hidden sm:inline-block text-xs bg-slate-800 text-slate-200 px-2.5 py-1 rounded-full"></span>
+      </div>
       <button id="btnLogout" class="hidden text-xs bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded font-medium">Log Out</button>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto p-4 space-y-4">
-    <!-- Login View (method="post" prevents credentials from ever leaking into URL) -->
+  <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- Login View -->
     <section id="viewLogin" class="max-w-sm mx-auto mt-10 bg-white p-6 rounded-xl shadow-sm border space-y-4">
       <h2 class="font-semibold text-base text-center">Super Admin / Warden Login</h2>
       <form id="loginForm" method="post" action="javascript:void(0);" class="space-y-3">
@@ -29,85 +32,116 @@
     </section>
 
     <!-- Admin / Warden Dashboard -->
-    <section id="viewAdmin" class="hidden space-y-4">
-      <div class="bg-white p-3 rounded-xl border shadow-sm">
-        <span id="adminRoleBadge" class="text-xs font-semibold text-slate-700"></span>
-      </div>
+    <section id="viewAdmin" class="hidden space-y-6">
 
-      <div class="grid grid-cols-3 gap-3 text-center">
-        <div class="bg-white p-3 rounded-xl border"><p class="text-xs text-slate-500">Total Reports</p><p id="kpiTotal" class="text-2xl font-bold">0</p></div>
-        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200"><p class="text-xs text-emerald-700">Safe</p><p id="kpiSafe" class="text-2xl font-bold text-emerald-700">0</p></div>
-        <div class="bg-red-50 p-3 rounded-xl border border-red-200"><p class="text-xs text-red-700">Need Help</p><p id="kpiHelp" class="text-2xl font-bold text-red-700">0</p></div>
-      </div>
-
-      <!-- Super Admin Only Tools -->
-      <div id="superAdminTools" class="hidden space-y-4">
-        <div class="grid gap-4 md:grid-cols-2">
-          <!-- Emergency CRUD -->
-          <div class="bg-white p-4 rounded-xl border shadow-sm space-y-2">
-            <h3 class="font-semibold text-sm">Emergency Announcements (CRUD)</h3>
-            <form id="emergencyForm" class="space-y-2">
-              <input name="title" required placeholder="Emergency title" class="w-full border rounded p-2 text-sm" />
-              <select name="severity" class="w-full border rounded p-2 text-sm bg-white"><option value="WARNING">Warning</option><option value="CRITICAL">Critical</option></select>
-              <textarea name="message" required rows="2" placeholder="Instructions..." class="w-full border rounded p-2 text-sm"></textarea>
-              <button id="emSubmitBtn" type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded text-xs font-medium">Announce Emergency</button>
-            </form>
-            <div id="adminEmergencyList" class="border rounded max-h-48 overflow-y-auto"></div>
+      <!-- ROW 1: Current Emergency, Live Data (KPIs), Map & Live Reports -->
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+          <div class="bg-white p-4 rounded-xl border shadow-sm">
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Reports</p>
+            <p id="kpiTotal" class="text-3xl font-bold mt-1">0</p>
           </div>
-
-          <!-- Users Excel Upload + Add/Edit Form -->
-          <div class="bg-white p-4 rounded-xl border shadow-sm space-y-3">
-            <h3 class="font-semibold text-sm">Upload Users via Excel (.xlsx / .csv)</h3>
-            <p class="text-xs text-slate-500">Columns: <b>SL. No., Full Name, Email, Phone, Organization, Region</b></p>
-            <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs border rounded p-2 bg-slate-50" />
-            <hr />
-            <h4 class="font-semibold text-xs">Add / Edit User</h4>
-            <form id="addUserForm" class="grid grid-cols-2 gap-2 text-xs">
-              <input name="slNo" placeholder="SL. No." class="border rounded p-1.5" />
-              <input name="name" required placeholder="Full Name" class="border rounded p-1.5" />
-              <input name="email" type="email" placeholder="Email" class="border rounded p-1.5" />
-              <input name="phone" placeholder="Phone" class="border rounded p-1.5" />
-              <input name="org" required placeholder="Organization" class="border rounded p-1.5" />
-              <input name="region" required placeholder="Region (Dzongkhag)" class="border rounded p-1.5" />
-              <select name="role" class="col-span-2 border rounded p-1.5 bg-white">
-                <option value="USER">User</option>
-                <option value="WARDEN">Warden (manages everyone in this Region)</option>
-              </select>
-              <button id="userSubmitBtn" type="submit" class="col-span-2 bg-slate-900 text-white py-1.5 rounded font-medium">Add User</button>
-            </form>
+          <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 shadow-sm">
+            <p class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Safe</p>
+            <p id="kpiSafe" class="text-3xl font-bold text-emerald-700 mt-1">0</p>
+          </div>
+          <div class="bg-red-50 p-4 rounded-xl border border-red-200 shadow-sm">
+            <p class="text-xs font-medium text-red-700 uppercase tracking-wide">Need Help</p>
+            <p id="kpiHelp" class="text-3xl font-bold text-red-700 mt-1">0</p>
           </div>
         </div>
 
-        <!-- Users Directory Table -->
-        <div class="bg-white rounded-xl border shadow-sm overflow-x-auto">
-          <h3 class="font-semibold text-sm p-3 border-b">Users & Wardens Directory</h3>
-          <table class="w-full text-left">
-            <thead class="bg-slate-50 text-xs text-slate-600">
-              <tr>
-                <th class="p-2">SL. No.</th>
-                <th class="p-2">Full Name</th>
-                <th class="p-2">Email</th>
-                <th class="p-2">Phone</th>
-                <th class="p-2">Organization</th>
-                <th class="p-2">Region</th>
-                <th class="p-2">Role</th>
-                <th class="p-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="usersTableBody"></tbody>
-          </table>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl border shadow-sm flex flex-col">
+            <h2 class="font-semibold text-sm mb-3">Live Bhutan Map</h2>
+            <div id="bhutanMapContainer" class="w-full flex-1 min-h-[240px] flex items-center justify-center"></div>
+          </div>
+          <div class="bg-white rounded-xl border shadow-sm overflow-hidden flex flex-col">
+            <h2 class="font-semibold text-sm p-4 border-b">Live Check-In Reports</h2>
+            <div id="reportList" class="max-h-[360px] overflow-y-auto divide-y"></div>
+          </div>
         </div>
       </div>
 
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="bg-white p-4 rounded-xl border shadow-sm">
-          <h3 class="font-semibold text-sm mb-2">Bhutan Map</h3>
-          <div id="bhutanMapContainer" class="w-full min-h-[180px]"></div>
+      <!-- Super Admin Only Tools (Rows 2, 3, 4) -->
+      <div id="superAdminTools" class="hidden space-y-6">
+
+        <!-- ROW 2: Create New Emergency -->
+        <div class="bg-white p-5 rounded-xl border shadow-sm space-y-3">
+          <h2 class="font-semibold text-base">Create / Announce New Emergency</h2>
+          <form id="emergencyForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input name="title" required placeholder="Emergency title (e.g., Thimphu Earthquake Drill)" class="md:col-span-2 border rounded-lg p-2.5 text-sm" />
+            <select name="severity" class="border rounded-lg p-2.5 text-sm bg-white">
+              <option value="WARNING">Warning</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+            <button id="emSubmitBtn" type="submit" class="bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 rounded-lg text-sm font-medium">
+              Announce Emergency
+            </button>
+            <textarea name="message" required rows="2" placeholder="Emergency instructions for all staff..." class="md:col-span-4 border rounded-lg p-2.5 text-sm"></textarea>
+          </form>
         </div>
+
+        <!-- ROW 3: List of Recent Emergencies -->
         <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
-          <h3 class="font-semibold text-sm p-3 border-b">Live Check-In Reports</h3>
-          <div id="reportList" class="max-h-96 overflow-y-auto"></div>
+          <h2 class="font-semibold text-base p-4 border-b">Recent Emergencies</h2>
+          <div id="adminEmergencyList" class="divide-y max-h-80 overflow-y-auto"></div>
         </div>
+
+        <!-- ROW 4: User Management -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Excel Upload -->
+            <div class="bg-white p-5 rounded-xl border shadow-sm space-y-2">
+              <h2 class="font-semibold text-sm">Bulk Upload Users (Excel / CSV)</h2>
+              <p class="text-xs text-slate-500">Columns: <b>SL. No., Full Name, Email, Phone, Organization, Region</b></p>
+              <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs border rounded-lg p-2.5 bg-slate-50" />
+            </div>
+
+            <!-- Add / Edit Single User -->
+            <div class="lg:col-span-2 bg-white p-5 rounded-xl border shadow-sm space-y-3">
+              <h2 class="font-semibold text-sm">Add / Edit User or Warden</h2>
+              <form id="addUserForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
+                <input name="slNo" placeholder="SL. No." class="border rounded-lg p-2" />
+                <input name="name" required placeholder="Full Name" class="border rounded-lg p-2" />
+                <input name="email" type="email" placeholder="Email" class="border rounded-lg p-2" />
+                <input name="phone" placeholder="Phone" class="border rounded-lg p-2" />
+                <input name="org" required placeholder="Organization" class="border rounded-lg p-2" />
+                <input name="region" required placeholder="Region (Dzongkhag)" class="border rounded-lg p-2" />
+                <select name="role" class="sm:col-span-2 lg:col-span-2 border rounded-lg p-2 bg-white">
+                  <option value="USER">User</option>
+                  <option value="WARDEN">Warden (manages everyone in this Region)</option>
+                </select>
+                <button id="userSubmitBtn" type="submit" class="bg-slate-900 hover:bg-slate-800 text-white py-2 px-4 rounded-lg font-medium">
+                  Add User
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Responsive Users Table -->
+          <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+            <h2 class="font-semibold text-base p-4 border-b">Users & Wardens Directory</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left min-w-[700px]">
+                <thead class="bg-slate-50 text-xs text-slate-600 uppercase tracking-wide">
+                  <tr>
+                    <th class="p-3">SL. No.</th>
+                    <th class="p-3">Full Name</th>
+                    <th class="p-3">Email</th>
+                    <th class="p-3">Phone</th>
+                    <th class="p-3">Organization</th>
+                    <th class="p-3">Region</th>
+                    <th class="p-3">Role</th>
+                    <th class="p-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
   </main>
