@@ -621,9 +621,8 @@ function renderInlineWardenDashboard() {
         </div>
       </div>`;
   }).join("") || `<p class="p-4 text-xs text-slate-400">No members matching this filter.</p>`;
-}
   renderWardenMap(visible);
-
+}
 // Keep Warden Dashboard updated in real time
 watchReports((reps) => {
   allReportsLive = reps;
