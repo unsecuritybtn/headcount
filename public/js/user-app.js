@@ -257,3 +257,128 @@ async function requestExactLocation() {
 }
 
 document.getElementById("btnEnableLocation")?.addEventListener("click", requestExactLocation);
+
+// ── IMPROVED iPhone & Android INSTALL BANNER ──
+(function setupInstallBanner() {
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  if (isStandalone) return; // Already installed as an app
+
+  const ua = navigator.userAgent.toLowerCase();
+  const isIOS = /iphone|ipad|ipod/.test(ua);
+  const isCriOS = ua.includes("crios"); // Chrome on iPhone
+  const banner = document.getElementById("installBanner");
+  const installBtn = document.getElementById("btnInstallApp");
+  const closeBtn = document.getElementById("btnCloseInstall");
+  const hintEl = document.getElementById("installHint");
+  if (!banner) return;
+
+  if (isIOS) {
+    installBtn.classList.add("hidden");
+    hintEl.innerHTML = isCriOS
+      ? `To install on iPhone: open this link in <b>Safari</b>, tap <b>Share (↑)</b>, then <b>Add to Home Screen</b>.`
+      : `On iPhone: tap the <b>Share (↑)</b> icon at the bottom of Safari, then tap <b>Add to Home Screen</b>.`;
+    banner.classList.remove("hidden");
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    banner.classList.remove("hidden");
+  });
+
+  installBtn?.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (outcome === "accepted") banner.classList.add("hidden");
+  });
+
+  closeBtn?.addEventListener("click", () => banner.classList.add("hidden"));
+})();
+
+// ── LIVE EMERGENCY NOTIFICATIONS (when Admin creates a new emergency) ──
+const notifBtn = document.getElementById("btnEnableNotif");
+let seenEmergencyIds = new Set(JSON.parse(localStorage.getItem("druksafe_seen_emergencies") || "[]"));
+let isFirstEmergencyLoad = true;
+
+function updateNotifButton() {
+  if (!notifBtn) return;
+  if (!("Notification" in window)) {
+    notifBtn.textContent = "Alerts Unavailable";
+    notifBtn.className = "text-[11px] bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full";
+    return;
+  }
+  if (Notification.permission === "granted") {
+    notifBtn.textContent = "🔔 Alerts On";
+    notifBtn.className = "text-[11px] bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full";
+  } else if (Notification.permission === "denied") {
+    notifBtn.textContent = "Alerts Blocked";
+    notifBtn.className = "text-[11px] bg-red-500/20 text-red-300 px-2.5 py-1 rounded-full";
+  }
+}
+updateNotifButton();
+
+notifBtn?.addEventListener("click", async () => {
+  if (!("Notification" in window)) {
+    alert("On iPhone, add DrukSafe to your Home Screen first (Share → Add to Home Screen), then open it from your home screen to enable alerts.");
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  updateNotifButton();
+  if (perm === "granted") {
+    new Notification("DrukSafe Alerts Enabled", {
+      body: "You will be notified immediately whenever a new emergency is declared.",
+    });
+  } else if (perm === "denied") {
+    alert("Notifications are blocked. Please allow them in your browser/site settings.");
+  }
+});
+
+function playAlertTone() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  } catch {}
+}
+
+// Watch for newly created emergencies and notify immediately
+watchEmergencies((list) => {
+  if (isFirstEmergencyLoad) {
+    list.forEach((em) => seenEmergencyIds.add(em.id));
+    localStorage.setItem("druksafe_seen_emergencies", JSON.stringify([...seenEmergencyIds]));
+    isFirstEmergencyLoad = false;
+    return;
+  }
+  const newOnes = list.filter((em) => em.active && !seenEmergencyIds.has(em.id));
+  for (const em of newOnes) {
+    seenEmergencyIds.add(em.id);
+    playAlertTone();
+    if ("Notification" in window && Notification.permission === "granted") {
+      if (navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.ready.then((reg) => {
+          reg.showNotification(`🚨 EMERGENCY: ${em.title} (${em.severity})`, {
+            body: em.message || "Please open DrukSafe and submit your Safe / Need Help status.",
+            tag: em.id,
+            requireInteraction: true,
+          });
+        });
+      } else {
+        new Notification(`🚨 EMERGENCY: ${em.title} (${em.severity})`, {
+          body: em.message || "Please open DrukSafe and submit your Safe / Need Help status.",
+        });
+      }
+    }
+  }
+  if (newOnes.length) {
+    localStorage.setItem("druksafe_seen_emergencies", JSON.stringify([...seenEmergencyIds]));
+  }
+});
