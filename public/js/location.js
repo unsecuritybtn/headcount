@@ -1,57 +1,87 @@
-const DZONGKHAG_COORDS = [
-  ["Thimphu", 27.4728, 89.639], ["Paro", 27.4305, 89.4133],
-  ["Punakha", 27.5914, 89.8774], ["Wangdue Phodrang", 27.4862, 89.8992],
-  ["Chhukha", 26.8542, 89.3894], ["Haa", 27.3875, 89.2807],
-  ["Samtse", 26.899, 89.0995], ["Gasa", 27.9037, 89.7269],
-  ["Dagana", 27.0753, 89.8769], ["Tsirang", 27.0196, 90.1235],
-  ["Sarpang", 26.8639, 90.2675], ["Trongsa", 27.5026, 90.5072],
-  ["Bumthang", 27.5492, 90.7536], ["Zhemgang", 27.2169, 90.6579],
-  ["Lhuentse", 27.6679, 91.1839], ["Mongar", 27.2747, 91.2396],
-  ["Trashigang", 27.3331, 91.5542], ["Trashiyangtse", 27.6116, 91.498],
-  ["Pemagatshel", 27.0379, 91.4031], ["Samdrup Jongkhar", 26.8007, 91.5052],
+const DZONGKHAG_BOUNDS = [
+  { name: "Thimphu", lat: 27.4728, lng: 89.6393 },
+  { name: "Paro", lat: 27.4287, lng: 89.4164 },
+  { name: "Punakha", lat: 27.5914, lng: 89.8774 },
+  { name: "Wangdue Phodrang", lat: 27.4862, lng: 89.8992 },
+  { name: "Trongsa", lat: 27.5026, lng: 90.5072 },
+  { name: "Bumthang", lat: 27.5476, lng: 90.7510 },
+  { name: "Trashigang", lat: 27.3331, lng: 91.5542 },
+  { name: "Mongar", lat: 27.2747, lng: 91.2396 },
+  { name: "Chukha", lat: 27.0586, lng: 89.5757 },
+  { name: "Samtse", lat: 26.8990, lng: 89.0995 },
+  { name: "Sarpang", lat: 26.8639, lng: 90.2675 },
+  { name: "Samdrup Jongkhar", lat: 26.8007, lng: 91.5052 },
 ];
 
 function nearestDzongkhag(lat, lng) {
-  let best = "Thimphu", minDist = Infinity;
-  for (const [name, dLat, dLng] of DZONGKHAG_COORDS) {
-    const d = Math.hypot(lat - dLat, lng - dLng);
-    if (d < minDist) { minDist = d; best = name; }
+  let best = DZONGKHAG_BOUNDS[0];
+  let minD = Infinity;
+  for (const d of DZONGKHAG_BOUNDS) {
+    const dist = Math.hypot(lat - d.lat, lng - d.lng);
+    if (dist < minD) { minD = dist; best = d; }
   }
-  return best;
+  return best.name;
+}
+
+async function reverseGeocode(lat, lng) {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16`
+    );
+    if (!res.ok) return "";
+    const data = await res.json();
+    const a = data.address || {};
+    return [a.road || a.neighbourhood || a.suburb, a.town || a.city || a.village]
+      .filter(Boolean)
+      .join(", ");
+  } catch {
+    return "";
+  }
 }
 
 export async function detectLocation() {
-  // 1. Try high-accuracy Device GPS
-  try {
-    const pos = await new Promise((res, rej) =>
-      navigator.geolocation.getCurrentPosition(res, rej, {
-        enableHighAccuracy: true,
-        timeout: 8000,
-        maximumAge: 0,
-      })
-    );
-    const { latitude, longitude, accuracy } = pos.coords;
-    return {
-      source: "GPS",
-      lat: Number(latitude.toFixed(6)),
-      lng: Number(longitude.toFixed(6)),
-      accuracy: Math.round(accuracy),
-      dzongkhag: nearestDzongkhag(latitude, longitude),
-    };
-  } catch {
-    // 2. Fallback to IP Geolocation
+  // 1. Try High-Accuracy GPS first
+  if ("geolocation" in navigator) {
     try {
-      const r = await fetch("https://ipapi.co/json/");
-      const ip = await r.json();
+      const pos = await new Promise((resolve, reject) =>
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        })
+      );
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const accuracy = Math.round(pos.coords.accuracy);
+      const dzongkhag = nearestDzongkhag(lat, lng);
+      const place = await reverseGeocode(lat, lng);
       return {
-        source: "IP",
-        lat: Number(Number(ip.latitude).toFixed(6)),
-        lng: Number(Number(ip.longitude).toFixed(6)),
-        accuracy: null,
-        dzongkhag: nearestDzongkhag(ip.latitude, ip.longitude),
+        source: `GPS ±${accuracy}m`,
+        lat,
+        lng,
+        accuracy,
+        dzongkhag,
+        place,
       };
-    } catch {
-      return { source: "Manual", lat: null, lng: null, accuracy: null, dzongkhag: "Thimphu" };
+    } catch (err) {
+      console.warn("GPS unavailable/denied:", err.message);
     }
   }
+
+  // 2. Fallback to IP geolocation (approximate)
+  try {
+    const res = await fetch("https://ipapi.co/json/");
+    const data = await res.json();
+    if (data.latitude && data.longitude) {
+      return {
+        source: "IP (approximate)",
+        lat: Number(data.latitude.toFixed(5)),
+        lng: Number(data.longitude.toFixed(5)),
+        dzongkhag: nearestDzongkhag(data.latitude, data.longitude),
+        place: data.city || "",
+      };
+    }
+  } catch {}
+
+  return { source: "Manual", lat: null, lng: null, dzongkhag: "Thimphu", place: "" };
 }
