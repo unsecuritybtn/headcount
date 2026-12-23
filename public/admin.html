@@ -36,6 +36,15 @@
     <!-- Admin / Warden Dashboard -->
     <section id="viewAdmin" class="hidden space-y-6">
 
+    <nav id="adminSectionNav" class="sticky top-0 z-30 mb-4 bg-white/95 backdrop-blur border rounded-xl p-2 shadow-sm flex items-center gap-1.5 overflow-x-auto">
+      <a href="#sec-org-summary" class="admin-nav-link shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-900 hover:text-white transition">Org Summary</a>
+      <a href="#sec-create-emergency" class="admin-nav-link shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-900 hover:text-white transition">Announce Emergency</a>
+      <a href="#sec-recent-emergencies" class="admin-nav-link shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-900 hover:text-white transition">Recent Emergencies</a>
+      <a href="#sec-user-management" class="admin-nav-link shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-900 hover:text-white transition">User Management</a>
+      <a href="#sec-users-directory" class="admin-nav-link shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-900 hover:text-white transition">Users &amp; Wardens Directory</a>
+    </nav>
+
+
       <!-- ROW 1: Current Emergency, Live Data (KPIs), Map & Live Reports -->
       <div class="space-y-4">
         
@@ -204,7 +213,7 @@
     </section>
   </main>
 
-  <script type="module" src="./js/admin-app.js"></script>
+  <script type="module" src="js/admin-app.js?v=1798018609772"></script>
 
   <!-- Emergency Details & Map Visualization Modal -->
   <div id="emergencyDetailsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
