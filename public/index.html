@@ -19,14 +19,36 @@
   <main class="max-w-lg mx-auto p-4 space-y-4">
     <div id="emergencyBanner"></div>
 
-    <!-- First-Time Registration -->
-    <div id="regCard" class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
-      <h2 class="font-semibold text-base">First-Time Registration</h2>
-      <p class="text-xs text-slate-500">Select your organization and name from the directory.</p>
-      <form id="regForm" class="space-y-3">
-        <select id="regOrg" required class="w-full border rounded-lg p-2.5 text-sm bg-white"></select>
-        <select id="regName" required class="w-full border rounded-lg p-2.5 text-sm bg-white"></select>
-        <button type="submit" class="w-full bg-slate-900 text-white py-2.5 rounded-lg text-sm font-medium">Save My Profile</button>
+    <!-- First-Time Registration with Search & Auto-Suggest -->
+    <div id="regCard" class="bg-white p-5 rounded-xl shadow-sm border space-y-4">
+      <div>
+        <h2 class="font-semibold text-base">First-Time Registration</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Search and select your organization and name from the directory.</p>
+      </div>
+
+      <p id="dirStatus" class="hidden text-xs p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800"></p>
+
+      <form id="regForm" class="space-y-3" autocomplete="off">
+        <!-- Organization Search & Suggest -->
+        <div class="relative">
+          <label class="block text-xs font-medium text-slate-600 mb-1">Organization</label>
+          <input id="regOrgInput" type="text" placeholder="Type to search organization..." class="w-full border rounded-lg p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <ul id="orgSuggestions" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y text-sm"></ul>
+        </div>
+
+        <!-- Name Search & Suggest -->
+        <div class="relative">
+          <label class="block text-xs font-medium text-slate-600 mb-1">Your Name</label>
+          <input id="regNameInput" type="text" required placeholder="Type to search your name..." class="w-full border rounded-lg p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <ul id="nameSuggestions" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg max-h-56 overflow-y-auto divide-y text-sm"></ul>
+        </div>
+
+        <input id="selectedUserId" type="hidden" />
+        <p id="selectedUserPreview" class="hidden text-xs p-2.5 rounded-lg bg-slate-100 text-slate-700 font-medium"></p>
+
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-medium">
+          Save My Profile
+        </button>
       </form>
     </div>
 
