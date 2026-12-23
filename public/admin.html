@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -89,7 +89,7 @@
 
       
       <!-- Dynamic Organization-Wise Cards -->
-      <div class="space-y-2">
+      <div id="sec-org-summary" class="space-y-2 scroll-mt-20">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <h2 class="font-semibold text-base">Organization-Wise Summary</h2>
           <span class="text-xs text-slate-500">Auto-updates as new organizations are added</span>
@@ -98,7 +98,7 @@
       </div>
 
       <!-- Super Admin Only Tools (Rows 2, 3, 4) -->
-      <div id="superAdminTools" class="hidden space-y-6">
+      <div id="superAdminTools" class="hidden space-y-6" data-section="sec-create-emergency">
 
         <!-- ROW 2: Create New Emergency -->
         <div class="bg-white p-5 rounded-xl border shadow-sm space-y-3">
@@ -117,7 +117,7 @@
         </div>
 
         <!-- ROW 3: List of Recent Emergencies -->
-        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div id="sec-recent-emergencies" class="bg-white rounded-xl border shadow-sm overflow-hidden scroll-mt-20">
           <h2 class="font-semibold text-base p-4 border-b">Recent Emergencies</h2>
           <div id="adminEmergencyList" class="divide-y max-h-80 overflow-y-auto"></div>
         </div>
@@ -133,7 +133,7 @@
             </div>
 
             <!-- Add / Edit Single User -->
-            <div class="lg:col-span-2 bg-white p-5 rounded-xl border shadow-sm space-y-3">
+            <div id="sec-user-management" class="lg:col-span-2 bg-white p-5 rounded-xl border shadow-sm space-y-3 scroll-mt-20">
               <h2 class="font-semibold text-sm">Add / Edit User or Warden</h2>
               <form id="addUserForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
                 <input name="name" required placeholder="Full Name" class="border rounded-lg p-2" />
