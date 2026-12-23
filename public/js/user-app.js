@@ -434,7 +434,10 @@ function setWardenTab(showWarden) {
       ? "flex-1 text-xs font-bold py-2 rounded-lg bg-amber-500 text-slate-950 transition"
       : "flex-1 text-xs font-bold py-2 rounded-lg text-slate-300 hover:text-white transition";
   }
-  if (showWarden) renderInlineWardenDashboard();
+  if (showWarden) {
+    renderInlineWardenDashboard();
+    setTimeout(() => wardenMap?.invalidateSize(), 250);
+  }
 }
 
 $("tabUserView")?.addEventListener("click", () => setWardenTab(false));
@@ -478,6 +481,62 @@ function syncInlineWardenAccess() {
     $("wardenDashboardView")?.classList.add("hidden");
     if (isWardenTabActive) setWardenTab(false);
   }
+}
+
+
+let wardenMap = null;
+let wardenMarkersLayer = null;
+
+function renderWardenMap(visibleRows) {
+  const mapEl = document.getElementById("wardenMap");
+  const countEl = document.getElementById("wMapCount");
+  if (!mapEl || !window.L) return;
+
+  if (!wardenMap) {
+    wardenMap = L.map("wardenMap", { zoomControl: true }).setView([27.4728, 89.6393], 8);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap",
+    }).addTo(wardenMap);
+    wardenMarkersLayer = L.layerGroup().addTo(wardenMap);
+  } else {
+    wardenMarkersLayer.clearLayers();
+  }
+
+  const pinned = visibleRows.filter((x) => x.report?.lat != null && x.report?.lng != null);
+  if (countEl) countEl.textContent = `${pinned.length} pinned`;
+
+  const bounds = [];
+  pinned.forEach(({ user, report, status }) => {
+    const color = status === "NEED_HELP" ? "#dc2626" : "#059669";
+    const marker = L.circleMarker([report.lat, report.lng], {
+      radius: 9,
+      fillColor: color,
+      color: "#ffffff",
+      weight: 2,
+      opacity: 1,
+      fillOpacity: 0.9,
+    }).addTo(wardenMarkersLayer);
+
+    marker.bindPopup(`
+      <div style="font-size:12px;line-height:1.4">
+        <b>${user.name}</b><br/>
+        <span style="color:${color};font-weight:bold">${status === "NEED_HELP" ? "Need Help" : "Safe"}</span> • ${user.region}<br/>
+        ${report.note ? `<i>${report.note}</i><br/>` : ""}
+        <a href="https://www.google.com/maps?q=${report.lat},${report.lng}" target="_blank">Open in Google Maps</a>
+      </div>
+    `);
+    bounds.push([report.lat, report.lng]);
+  });
+
+  // Critical for mobile & hidden tabs: force Leaflet to recalculate size after showing
+  setTimeout(() => {
+    wardenMap.invalidateSize();
+    if (bounds.length) {
+      wardenMap.fitBounds(bounds, { padding: [24, 24], maxZoom: 15 });
+    } else {
+      wardenMap.setView([27.4728, 89.6393], 8);
+    }
+  }, 200);
 }
 
 function renderInlineWardenDashboard() {
@@ -552,6 +611,7 @@ function renderInlineWardenDashboard() {
       </div>`;
   }).join("") || `<p class="p-4 text-xs text-slate-400">No members matching this filter.</p>`;
 }
+  renderWardenMap(visible);
 
 // Keep Warden Dashboard updated in real time
 watchReports((reps) => {
