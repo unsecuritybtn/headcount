@@ -8,7 +8,7 @@ import { loadMap, updateMapColors } from "./map.js";
 const SUPER_ADMIN_EMAILS = [
   "dr.adhikari19@gmail.com",
   "upshift@education.gov.bt",
-  "admin@education.gov.bt",
+  "karma.chogyal@undp.org",
 ];
 const $ = (id) => document.getElementById(id);
 function formatDate(ts) {
