@@ -22,6 +22,9 @@ let wardenOrg = null;
 let activeDzongkhag = null;
 let editingEmergencyId = null;
 let editingUserId = null;
+let activeDetailEmergencyId = null;
+let detailMap = null;
+let detailMarkersLayer = null;
 
 if (window.location.search.includes("password=")) {
   window.history.replaceState({}, document.title, window.location.pathname);
@@ -128,6 +131,150 @@ $("emergencyForm").onsubmit = async (e) => {
   e.target.reset();
 };
 
+function getScopedData() {
+  const isSuper = currentRole === "SUPER_ADMIN";
+  const scopedUsers = isSuper
+    ? allUsers
+    : allUsers.filter((u) => {
+        const matchOrg = wardenOrg ? (u.org || "").toLowerCase() === wardenOrg.toLowerCase() : true;
+        const matchReg = wardenRegion ? (u.region || "").toLowerCase() === wardenRegion.toLowerCase() : true;
+        return (wardenOrg || wardenRegion) && matchOrg && matchReg;
+      });
+  const scopedReports = isSuper
+    ? allReports
+    : allReports.filter((r) => {
+        const matchOrg = wardenOrg ? (r.org || "").toLowerCase() === wardenOrg.toLowerCase() : true;
+        const matchReg = wardenRegion ? (r.region || r.dzongkhag || "").toLowerCase() === wardenRegion.toLowerCase() : true;
+        return (wardenOrg || wardenRegion) && matchOrg && matchReg;
+      });
+  return { isSuper, scopedUsers, scopedReports };
+}
+
+// ── EMERGENCY DETAILS & MAP MODAL ──
+function openEmergencyDetails(emergencyId) {
+  activeDetailEmergencyId = emergencyId;
+  $("emergencyDetailsModal")?.classList.remove("hidden");
+  renderEmergencyDetailsModal();
+}
+
+function closeEmergencyDetails() {
+  activeDetailEmergencyId = null;
+  $("emergencyDetailsModal")?.classList.add("hidden");
+}
+
+$("closeEmDetailBtn")?.addEventListener("click", closeEmergencyDetails);
+$("emergencyDetailsModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "emergencyDetailsModal") closeEmergencyDetails();
+});
+$("emDetailFilter")?.addEventListener("change", renderEmergencyDetailsModal);
+
+function renderEmergencyDetailsModal() {
+  if (!activeDetailEmergencyId) return;
+  const em = allEmergencies.find((x) => x.id === activeDetailEmergencyId);
+  if (!em) return closeEmergencyDetails();
+
+  const { scopedUsers, scopedReports } = getScopedData();
+  const emReports = scopedReports.filter((r) => r.emergencyId === em.id);
+
+  // Deduplicate latest report per user for accurate Safe/Help/Pending counts
+  const latestByUser = new Map();
+  emReports.forEach((r) => {
+    const key = r.userId || r.name;
+    if (!latestByUser.has(key)) latestByUser.set(key, r);
+  });
+  const latest = [...latestByUser.values()];
+  const safeCount = latest.filter((r) => r.status === "SAFE").length;
+  const helpCount = latest.filter((r) => r.status === "NEED_HELP").length;
+  const totalUsers = Math.max(scopedUsers.length, latest.length);
+  const pendingCount = Math.max(totalUsers - latest.length, 0);
+  const safePct = totalUsers ? Math.round((safeCount / totalUsers) * 100) : 0;
+  const helpPct = totalUsers ? Math.round((helpCount / totalUsers) * 100) : 0;
+
+  $("emDetailTitle").textContent = em.title;
+  $("emDetailSeverity").textContent = em.severity;
+  $("emDetailMessage").textContent = em.message || "";
+  $("emDetailTotal").textContent = emReports.length;
+  $("emDetailSafe").textContent = safeCount;
+  $("emDetailHelp").textContent = helpCount;
+  $("emDetailPending").textContent = pendingCount;
+  $("emBarSafe").style.width = `${safePct}%`;
+  $("emBarHelp").style.width = `${helpPct}%`;
+  $("emDetailPctText").textContent = `${safePct + helpPct}% reported (${latest.length}/${totalUsers})`;
+
+  // Filtered list
+  const filterVal = $("emDetailFilter")?.value || "ALL";
+  const visibleReports = filterVal === "ALL"
+    ? emReports
+    : emReports.filter((r) => r.status === filterVal);
+
+  $("emDetailReportList").innerHTML = visibleReports.map((r) => {
+    const mapsUrl = r.lat != null && r.lng != null ? `https://www.google.com/maps?q=${r.lat},${r.lng}` : null;
+    const media = r.mediaUrl
+      ? r.mediaType?.startsWith("video/")
+        ? `<video src="${r.mediaUrl}" controls class="mt-2 rounded max-h-28 bg-black w-full"></video>`
+        : `<img src="${r.mediaUrl}" class="mt-2 rounded max-h-28 border object-cover" />`
+      : "";
+    return `
+      <div class="p-3 text-xs">
+        <div class="flex justify-between gap-2">
+          <div>
+            <p class="font-semibold text-slate-900">${r.name} <span class="text-slate-500 font-normal">(${r.org})</span></p>
+            <p class="text-slate-500">${r.region || r.dzongkhag}${r.lat != null ? ` • ${r.lat}, ${r.lng}` : ""}</p>
+            <p class="mt-1 text-slate-700">${r.note || "No description"}</p>
+            ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" class="text-blue-600 font-medium hover:underline mt-1 inline-block">📍 Open in Google Maps</a>` : ""}
+          </div>
+          <span class="h-fit px-2 py-0.5 rounded font-medium shrink-0 ${r.status === "NEED_HELP" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}">${r.status === "NEED_HELP" ? "Need Help" : "Safe"}</span>
+        </div>
+        ${media}
+      </div>`;
+  }).join("") || `<p class="p-4 text-xs text-slate-400">No reports matching this filter.</p>`;
+
+  // Render Leaflet Interactive Map with GPS pins
+  if (window.L) {
+    if (!detailMap) {
+      detailMap = L.map("emDetailMap").setView([27.4728, 89.6393], 8);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap",
+      }).addTo(detailMap);
+      detailMarkersLayer = L.layerGroup().addTo(detailMap);
+    } else {
+      detailMarkersLayer.clearLayers();
+    }
+
+    const pinned = visibleReports.filter((r) => r.lat != null && r.lng != null);
+    $("emMapCount").textContent = `${pinned.length} pinned`;
+    const bounds = [];
+
+    pinned.forEach((r) => {
+      const color = r.status === "NEED_HELP" ? "#dc2626" : "#059669";
+      const marker = L.circleMarker([r.lat, r.lng], {
+        radius: 9,
+        fillColor: color,
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.9,
+      }).addTo(detailMarkersLayer);
+
+      marker.bindPopup(`
+        <div style="font-size:12px;line-height:1.4">
+          <b>${r.name}</b> (${r.org})<br/>
+          <span style="color:${color};font-weight:bold">${r.status === "NEED_HELP" ? "Need Help" : "Safe"}</span> • ${r.region || r.dzongkhag}<br/>
+          ${r.note ? `<i>${r.note}</i><br/>` : ""}
+          <a href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank">Open in Google Maps</a>
+        </div>
+      `);
+      bounds.push([r.lat, r.lng]);
+    });
+
+    setTimeout(() => {
+      detailMap.invalidateSize();
+      if (bounds.length) detailMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+      else detailMap.setView([27.4728, 89.6393], 8);
+    }, 150);
+  }
+}
+
 function renderOrgCards(scopedUsers, scopedReports) {
   const grid = $("orgCardsGrid");
   if (!grid) return;
@@ -146,7 +293,6 @@ function renderOrgCards(scopedUsers, scopedReports) {
     const orgUsers = scopedUsers.filter((u) => (u.org || "").trim().toLowerCase() === orgName.toLowerCase());
     const orgReports = scopedReports.filter((r) => (r.org || "").trim().toLowerCase() === orgName.toLowerCase());
 
-    // Keep only the latest report per user for accurate counts
     const latestByUser = new Map();
     orgReports.forEach((r) => {
       const key = r.userId || r.name;
@@ -200,24 +346,7 @@ function renderOrgCards(scopedUsers, scopedReports) {
 function renderAdminDashboard() {
   if (!currentUser) return;
   applyRole();
-  const isSuper = currentRole === "SUPER_ADMIN";
-
-  // Wardens are scoped to their specific Organization + Region
-  const scopedUsers = isSuper
-    ? allUsers
-    : allUsers.filter((u) => {
-        const matchOrg = wardenOrg ? (u.org || "").toLowerCase() === wardenOrg.toLowerCase() : true;
-        const matchReg = wardenRegion ? (u.region || "").toLowerCase() === wardenRegion.toLowerCase() : true;
-        return (wardenOrg || wardenRegion) && matchOrg && matchReg;
-      });
-
-  const scopedReports = isSuper
-    ? allReports
-    : allReports.filter((r) => {
-        const matchOrg = wardenOrg ? (r.org || "").toLowerCase() === wardenOrg.toLowerCase() : true;
-        const matchReg = wardenRegion ? (r.region || r.dzongkhag || "").toLowerCase() === wardenRegion.toLowerCase() : true;
-        return (wardenOrg || wardenRegion) && matchOrg && matchReg;
-      });
+  const { isSuper, scopedUsers, scopedReports } = getScopedData();
 
   const filteredReports = activeDzongkhag
     ? scopedReports.filter((r) => r.dzongkhag === activeDzongkhag)
@@ -251,19 +380,27 @@ function renderAdminDashboard() {
       </div>`;
   }).join("") || `<p class="p-4 text-xs text-slate-400">No reports yet.</p>`;
 
-  $("adminEmergencyList").innerHTML = allEmergencies.map((em) => `
+  $("adminEmergencyList").innerHTML = allEmergencies.map((em) => {
+    const count = scopedReports.filter((r) => r.emergencyId === em.id).length;
+    return `
     <div class="p-3 flex justify-between items-start gap-2 text-sm border-b">
       <div>
         <p class="font-semibold">${em.title} <span class="text-xs px-1.5 py-0.5 rounded bg-slate-100">${em.severity}</span></p>
         <p class="text-xs text-slate-600">${em.message}</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">${count} report${count === 1 ? "" : "s"} received</p>
       </div>
-      ${isSuper ? `
-      <div class="flex gap-2 text-xs shrink-0">
+      <div class="flex gap-2.5 text-xs shrink-0 items-center">
+        <button data-view-em="${em.id}" class="bg-slate-900 hover:bg-slate-700 text-white px-2.5 py-1 rounded-md font-medium">View Details & Map</button>
+        ${isSuper ? `
         <button data-edit-em="${em.id}" class="text-blue-600 hover:underline">Edit</button>
-        <button data-del-em="${em.id}" class="text-red-600 hover:underline">Delete + Wipe Data</button>
-      </div>` : ""}
-    </div>`).join("");
+        <button data-del-em="${em.id}" class="text-red-600 hover:underline">Delete</button>` : ""}
+      </div>
+    </div>`;
+  }).join("") || `<p class="p-4 text-xs text-slate-400">No emergencies created yet.</p>`;
 
+  $("adminEmergencyList").querySelectorAll("[data-view-em]").forEach((b) =>
+    b.onclick = () => openEmergencyDetails(b.dataset.viewEm)
+  );
   $("adminEmergencyList").querySelectorAll("[data-edit-em]").forEach((b) =>
     b.onclick = () => {
       const em = allEmergencies.find((x) => x.id === b.dataset.editEm);
@@ -326,6 +463,7 @@ function renderAdminDashboard() {
   }
 
   updateMapColors(scopedReports);
+  if (activeDetailEmergencyId) renderEmergencyDetailsModal();
 }
 
 loadMap($("bhutanMapContainer"), (dz) => { activeDzongkhag = activeDzongkhag === dz ? null : dz; renderAdminDashboard(); });

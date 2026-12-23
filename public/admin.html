@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-slate-900 text-white p-4 shadow sticky top-0 z-10">
@@ -156,5 +158,81 @@
   </main>
 
   <script type="module" src="./js/admin-app.js"></script>
+
+  <!-- Emergency Details & Map Visualization Modal -->
+  <div id="emergencyDetailsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white w-full max-w-5xl max-h-[92vh] rounded-2xl shadow-2xl border flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="p-4 sm:p-5 border-b flex justify-between items-start gap-3 bg-slate-50">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="emDetailTitle" class="text-lg font-bold text-slate-900">Emergency Details</h2>
+            <span id="emDetailSeverity" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700"></span>
+          </div>
+          <p id="emDetailMessage" class="text-xs text-slate-600 mt-1"></p>
+        </div>
+        <button id="closeEmDetailBtn" type="button" class="text-slate-400 hover:text-slate-900 text-xl leading-none px-2 py-1">✕</button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-50 border rounded-xl p-3 text-center">
+            <p class="text-[11px] text-slate-500 font-medium">Total Reports</p>
+            <p id="emDetailTotal" class="text-2xl font-bold text-slate-900">0</p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+            <p class="text-[11px] text-emerald-700 font-medium">Safe</p>
+            <p id="emDetailSafe" class="text-2xl font-bold text-emerald-700">0</p>
+          </div>
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
+            <p class="text-[11px] text-red-700 font-medium">Need Help</p>
+            <p id="emDetailHelp" class="text-2xl font-bold text-red-700">0</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
+            <p class="text-[11px] text-amber-700 font-medium">Pending</p>
+            <p id="emDetailPending" class="text-2xl font-bold text-amber-700">0</p>
+          </div>
+        </div>
+
+        <!-- Status Proportion Bar -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-slate-600 font-medium">
+            <span>Response Breakdown</span>
+            <span id="emDetailPctText">0% reported</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+            <div id="emBarSafe" class="bg-emerald-500 h-full transition-all" style="width:0%"></div>
+            <div id="emBarHelp" class="bg-red-500 h-full transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Interactive Map + Filtered Reports Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="border rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-slate-50 px-3 py-2 border-b flex justify-between items-center text-xs">
+              <span class="font-semibold text-slate-700">Live Report Map (GPS Pins)</span>
+              <span id="emMapCount" class="text-slate-500">0 pinned</span>
+            </div>
+            <div id="emDetailMap" class="w-full h-72 sm:h-80 bg-slate-100"></div>
+          </div>
+
+          <div class="border rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-slate-50 px-3 py-2 border-b flex justify-between items-center gap-2 text-xs">
+              <span class="font-semibold text-slate-700">Reports for This Emergency</span>
+              <select id="emDetailFilter" class="border rounded px-2 py-0.5 bg-white text-xs">
+                <option value="ALL">All Statuses</option>
+                <option value="NEED_HELP">Need Help Only</option>
+                <option value="SAFE">Safe Only</option>
+              </select>
+            </div>
+            <div id="emDetailReportList" class="divide-y max-h-72 sm:max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
