@@ -608,3 +608,24 @@ $("userDirClearBtn")?.addEventListener("click", () => {
   if ($("userDirRoleFilter")) $("userDirRoleFilter").value = "ALL";
   renderAdminDashboard();
 });
+
+(function setupAdminSectionNav() {
+  [
+    ["sec-org-summary", "orgCardsGrid"],
+    ["sec-create-emergency", "emergencyForm"],
+    ["sec-recent-emergencies", "adminEmergencyList"],
+    ["sec-user-management", "addUserForm"],
+    ["sec-users-directory", "usersTableBody"],
+  ].forEach(([secId, childId]) => {
+    if (!document.getElementById(secId)) {
+      const card = document.getElementById(childId)?.closest(".bg-white") || document.getElementById(childId)?.parentElement;
+      if (card) { card.id = secId; card.classList.add("scroll-mt-20"); }
+    }
+  });
+  document.querySelectorAll("#adminSectionNav a.admin-nav-link").forEach((link) => {
+    link.addEventListener("click", (e) => {
+      const target = document.getElementById(link.getAttribute("href").slice(1));
+      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    });
+  });
+})();
