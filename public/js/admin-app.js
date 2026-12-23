@@ -11,6 +11,12 @@ const SUPER_ADMIN_EMAILS = [
   "admin@education.gov.bt",
 ];
 const $ = (id) => document.getElementById(id);
+function formatDate(ts) {
+  if (!ts) return "Unknown date";
+  const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+  if (isNaN(d.getTime())) return "Unknown date";
+  return d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
 
 let allUsers = [];
 let allReports = [];
@@ -386,6 +392,9 @@ function renderAdminDashboard() {
   renderOrgCards(scopedUsers, scopedReports);
 
   $("reportList").innerHTML = filteredReports.map((r) => {
+    const em = allEmergencies.find((x) => x.id === r.emergencyId);
+    const emTitle = em ? em.title : "Emergency";
+    const emDate = em ? formatDate(em.createdAt) : formatDate(r.createdAt);
     const mapsUrl = r.lat != null && r.lng != null ? `https://www.google.com/maps?q=${r.lat},${r.lng}` : null;
     const media = r.mediaUrl
       ? r.mediaType?.startsWith("video/")
@@ -394,14 +403,17 @@ function renderAdminDashboard() {
       : "";
     return `
       <div class="p-3 border-b text-sm">
-        <div class="flex justify-between gap-2">
-          <div>
-            <p class="font-semibold">${r.name} <span class="text-slate-500 font-normal">(${r.org})</span></p>
-            <p class="text-xs text-slate-600">${r.region || r.dzongkhag} ${r.lat ? `• ${r.lat}, ${r.lng} (${r.locSource})` : ""}</p>
-            <p class="text-xs mt-1">${r.note || "No description"}</p>
+        <div class="flex flex-col sm:flex-row sm:justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded inline-block mb-1">
+              🚨 ${emTitle} • ${emDate}
+            </p>
+            <p class="font-semibold break-words">${r.name} <span class="text-slate-500 font-normal">(${r.org})</span></p>
+            <p class="text-xs text-slate-600 break-words">${r.region || r.dzongkhag} ${r.lat ? `• ${r.lat}, ${r.lng} (${r.locSource})` : ""}</p>
+            <p class="text-xs mt-1 break-words">${r.note || "No description"}</p>
             ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" class="text-xs text-blue-600 font-medium hover:underline mt-1 inline-block">📍 View on Google Maps</a>` : ""}
           </div>
-          <span class="h-fit px-2 py-0.5 rounded text-xs font-medium ${r.status === "NEED_HELP" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}">${r.status === "NEED_HELP" ? "Need Help" : "Safe"}</span>
+          <span class="h-fit w-fit px-2 py-0.5 rounded text-xs font-medium shrink-0 ${r.status === "NEED_HELP" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}">${r.status === "NEED_HELP" ? "Need Help" : "Safe"}</span>
         </div>
         ${media}
       </div>`;
@@ -409,15 +421,19 @@ function renderAdminDashboard() {
 
   $("adminEmergencyList").innerHTML = allEmergencies.map((em) => {
     const count = scopedReports.filter((r) => r.emergencyId === em.id).length;
+    const createdText = formatDate(em.createdAt);
     return `
-    <div class="p-3 flex justify-between items-start gap-2 text-sm border-b">
-      <div>
-        <p class="font-semibold">${em.title} <span class="text-xs px-1.5 py-0.5 rounded bg-slate-100">${em.severity}</span></p>
-        <p class="text-xs text-slate-600">${em.message}</p>
-        <p class="text-[11px] text-slate-400 mt-0.5">${count} report${count === 1 ? "" : "s"} received</p>
+    <div class="p-3 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 text-sm border-b">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <p class="font-semibold text-slate-900 break-words">${em.title || "Untitled Emergency"}</p>
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${em.severity}</span>
+        </div>
+        <p class="text-xs text-slate-600 mt-0.5 break-words">${em.message || ""}</p>
+        <p class="text-[11px] text-slate-400 mt-1">Created: ${createdText} • ${count} report${count === 1 ? "" : "s"} received</p>
       </div>
-      <div class="flex gap-2.5 text-xs shrink-0 items-center">
-        <button data-view-em="${em.id}" class="bg-slate-900 hover:bg-slate-700 text-white px-2.5 py-1 rounded-md font-medium">View Details & Map</button>
+      <div class="flex flex-wrap gap-2 text-xs shrink-0 items-center">
+        <button data-view-em="${em.id}" class="bg-slate-900 hover:bg-slate-700 text-white px-2.5 py-1.5 rounded-md font-medium">View Details & Map</button>
         ${isSuper ? `
         <button data-edit-em="${em.id}" class="text-blue-600 hover:underline">Edit</button>
         <button data-del-em="${em.id}" class="text-red-600 hover:underline">Delete</button>` : ""}
