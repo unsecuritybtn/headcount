@@ -60,7 +60,12 @@
           </div>
           <div class="bg-white rounded-xl border shadow-sm overflow-hidden flex flex-col">
             <h2 class="font-semibold text-sm p-4 border-b">Live Check-In Reports</h2>
-            <div id="reportList" class="max-h-[360px] overflow-y-auto divide-y"></div>
+            <div id="reportStatusFilter" class="flex flex-wrap gap-1.5 p-2.5 border-b bg-slate-50 text-xs">
+          <button type="button" data-status-filter="ALL" class="px-2.5 py-1 rounded-full font-medium bg-slate-900 text-white">All (<span id="filterCountAll">0</span>)</button>
+          <button type="button" data-status-filter="SAFE" class="px-2.5 py-1 rounded-full font-medium bg-white border text-emerald-700 hover:bg-emerald-50">Safe (<span id="filterCountSafe">0</span>)</button>
+          <button type="button" data-status-filter="NEED_HELP" class="px-2.5 py-1 rounded-full font-medium bg-white border text-red-700 hover:bg-red-50">Need Help (<span id="filterCountHelp">0</span>)</button>
+        </div>
+        <div id="reportList" class="max-h-[360px] overflow-y-auto divide-y"></div>
           </div>
         </div>
       </div>

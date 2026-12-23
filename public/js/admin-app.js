@@ -20,6 +20,7 @@ let currentRole = null;
 let wardenRegion = null;
 let wardenOrg = null;
 let activeDzongkhag = null;
+let activeStatusFilter = "ALL";
 let editingEmergencyId = null;
 let editingUserId = null;
 let activeDetailEmergencyId = null;
@@ -348,9 +349,35 @@ function renderAdminDashboard() {
   applyRole();
   const { isSuper, scopedUsers, scopedReports } = getScopedData();
 
-  const filteredReports = activeDzongkhag
+  const regionFilteredReports = activeDzongkhag
     ? scopedReports.filter((r) => r.dzongkhag === activeDzongkhag)
     : scopedReports;
+
+  if ($("filterCountAll")) $("filterCountAll").textContent = regionFilteredReports.length;
+  if ($("filterCountSafe")) $("filterCountSafe").textContent = regionFilteredReports.filter((r) => r.status === "SAFE").length;
+  if ($("filterCountHelp")) $("filterCountHelp").textContent = regionFilteredReports.filter((r) => r.status === "NEED_HELP").length;
+
+  const filteredReports = activeStatusFilter === "ALL"
+    ? regionFilteredReports
+    : regionFilteredReports.filter((r) => r.status === activeStatusFilter);
+
+  document.querySelectorAll("#reportStatusFilter button[data-status-filter]").forEach((btn) => {
+    const val = btn.dataset.statusFilter;
+    const isActive = val === activeStatusFilter;
+    if (val === "ALL") {
+      btn.className = isActive
+        ? "px-2.5 py-1 rounded-full font-medium bg-slate-900 text-white"
+        : "px-2.5 py-1 rounded-full font-medium bg-white border text-slate-700 hover:bg-slate-100";
+    } else if (val === "SAFE") {
+      btn.className = isActive
+        ? "px-2.5 py-1 rounded-full font-medium bg-emerald-600 text-white"
+        : "px-2.5 py-1 rounded-full font-medium bg-white border text-emerald-700 hover:bg-emerald-50";
+    } else {
+      btn.className = isActive
+        ? "px-2.5 py-1 rounded-full font-medium bg-red-600 text-white"
+        : "px-2.5 py-1 rounded-full font-medium bg-white border text-red-700 hover:bg-red-50";
+    }
+  });
 
   $("kpiTotal").textContent = scopedReports.length;
   $("kpiSafe").textContent = scopedReports.filter((r) => r.status === "SAFE").length;
@@ -470,3 +497,10 @@ loadMap($("bhutanMapContainer"), (dz) => { activeDzongkhag = activeDzongkhag ===
 watchUsers((u) => { allUsers = u; renderAdminDashboard(); });
 watchEmergencies((em) => { allEmergencies = em; renderAdminDashboard(); });
 watchReports((r) => { allReports = r; renderAdminDashboard(); });
+
+document.querySelectorAll("#reportStatusFilter button[data-status-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeStatusFilter = btn.dataset.statusFilter;
+    renderAdminDashboard();
+  });
+});
