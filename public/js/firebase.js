@@ -99,3 +99,4 @@ export async function deleteEmergencyWithReports(emergencyId) {
   batch.delete(doc(db, "emergencies", emergencyId));
   await batch.commit();
 }
+export const updateUserRole = (id, data) => updateUser(id, data);
