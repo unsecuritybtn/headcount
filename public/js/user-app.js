@@ -468,12 +468,23 @@ function syncInlineWardenAccess() {
     $("wardenDashboardView")?.classList.add("hidden");
     return;
   }
-  const liveUser = allUsers.find((u) => u.id === saved.id) || saved;
+
+  // Match live Firestore user by id, email, or name so updates reflect instantly
+  const savedId = (saved.id || "").trim();
+  const savedEmail = (saved.email || "").trim().toLowerCase();
+  const savedName = (saved.name || "").trim().toLowerCase();
+
+  const liveUser = allUsers.find((u) =>
+    (savedId && u.id === savedId) ||
+    (savedEmail && (u.email || "").trim().toLowerCase() === savedEmail) ||
+    (savedName && (u.name || "").trim().toLowerCase() === savedName)
+  ) || saved;
+
   localStorage.setItem("druksafe_profile", JSON.stringify(liveUser));
 
-  if (liveUser.role === "WARDEN") {
+  const isWarden = (liveUser.role || "").trim().toUpperCase() === "WARDEN";
+  if (isWarden) {
     nav.classList.remove("hidden");
-    // Hide the old /admin redirect button if present
     $("btnWardenPortal")?.classList.add("hidden");
     if (isWardenTabActive) renderInlineWardenDashboard();
   } else {
