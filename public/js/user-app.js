@@ -16,6 +16,25 @@ detectLocation().then((loc) => {
     : `Default region: ${loc.dzongkhag}`;
 });
 
+
+// ── LIVE WARDEN NAVIGATION ──
+function syncWardenNav() {
+  const btn = document.getElementById("btnWardenPortal");
+  if (!btn) return;
+  const saved = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
+  if (!saved) {
+    btn.classList.add("hidden");
+    return;
+  }
+  const liveUser = allUsers.find((u) => u.id === saved.id) || saved;
+  if (liveUser.role === "WARDEN") {
+    btn.classList.remove("hidden");
+    localStorage.setItem("druksafe_profile", JSON.stringify(liveUser));
+  } else {
+    btn.classList.add("hidden");
+  }
+}
+
 function restoreProfile() {
   const saved = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
   if (saved) {
@@ -25,6 +44,7 @@ function restoreProfile() {
   }
 }
 restoreProfile();
+syncWardenNav();
 
 function showOrgSuggestions() {
   const q = $("regOrgInput").value.trim().toLowerCase();
