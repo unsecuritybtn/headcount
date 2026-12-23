@@ -64,10 +64,15 @@ export async function bulkImportUsers(rows) {
 // ── MEDIA UPLOAD ──
 export async function uploadMedia(file) {
   if (!file) return null;
-  const path = `reports/${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
-  const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, file);
-  return { url: await getDownloadURL(storageRef), type: file.type, path };
+  try {
+    const path = `reports/${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
+    const storageRef = ref(storage, path);
+    await uploadBytes(storageRef, file);
+    return { url: await getDownloadURL(storageRef), type: file.type, path };
+  } catch (err) {
+    console.warn("Media upload skipped (Storage not enabled):", err.message);
+    return null;
+  }
 }
 
 // ── REPORTS ──
