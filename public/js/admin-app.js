@@ -22,7 +22,6 @@ let activeDzongkhag = null;
 let editingEmergencyId = null;
 let editingUserId = null;
 
-// Strip any old credentials from the URL bar if present
 if (window.location.search.includes("password=")) {
   window.history.replaceState({}, document.title, window.location.pathname);
 }
@@ -73,7 +72,7 @@ watchAuth((user) => {
   renderAdminDashboard();
 });
 
-// Excel Upload
+// Excel Upload (SL. No. column is ignored automatically)
 $("excelInput")?.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -85,12 +84,11 @@ $("excelInput")?.addEventListener("change", async (e) => {
   e.target.value = "";
 });
 
-// Add / Update User
+// Add / Update User (no SL. No. field)
 $("addUserForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
   const payload = {
-    slNo: fd.get("slNo").trim(),
     name: fd.get("name").trim(),
     email: fd.get("email").trim().toLowerCase(),
     phone: fd.get("phone").trim(),
@@ -132,7 +130,6 @@ function renderAdminDashboard() {
   applyRole();
   const isSuper = currentRole === "SUPER_ADMIN";
 
-  // Wardens see all reports belonging to their assigned Region
   const scopedReports = isSuper
     ? allReports
     : wardenRegion
@@ -199,17 +196,18 @@ function renderAdminDashboard() {
     }
   );
 
+  // Users Directory with automatic SL. No. (index + 1)
   if (isSuper) {
-    $("usersTableBody").innerHTML = allUsers.map((u) => `
+    $("usersTableBody").innerHTML = allUsers.map((u, idx) => `
       <tr class="border-b text-xs">
-        <td class="p-2">${u.slNo || "-"}</td>
-        <td class="p-2 font-medium">${u.name}</td>
-        <td class="p-2">${u.email || "-"}</td>
-        <td class="p-2">${u.phone || "-"}</td>
-        <td class="p-2">${u.org}</td>
-        <td class="p-2">${u.region}</td>
-        <td class="p-2 font-semibold ${u.role === "WARDEN" ? "text-amber-700" : ""}">${u.role}</td>
-        <td class="p-2 flex gap-2 whitespace-nowrap">
+        <td class="p-3 text-slate-500 font-medium">${idx + 1}</td>
+        <td class="p-3 font-medium">${u.name}</td>
+        <td class="p-3">${u.email || "-"}</td>
+        <td class="p-3">${u.phone || "-"}</td>
+        <td class="p-3">${u.org}</td>
+        <td class="p-3">${u.region}</td>
+        <td class="p-3 font-semibold ${u.role === "WARDEN" ? "text-amber-700" : ""}">${u.role}</td>
+        <td class="p-3 flex gap-2 whitespace-nowrap">
           <button data-edit-user="${u.id}" class="text-blue-600 hover:underline">Edit</button>
           <button data-toggle-role="${u.id}" class="text-amber-700 hover:underline">${u.role === "WARDEN" ? "Make User" : "Make Warden"}</button>
           <button data-del-user="${u.id}" class="text-red-600 hover:underline">Delete</button>
@@ -221,7 +219,6 @@ function renderAdminDashboard() {
         const u = allUsers.find((x) => x.id === b.dataset.editUser);
         editingUserId = u.id;
         const f = $("addUserForm");
-        f.slNo.value = u.slNo || "";
         f.name.value = u.name || "";
         f.email.value = u.email || "";
         f.phone.value = u.phone || "";

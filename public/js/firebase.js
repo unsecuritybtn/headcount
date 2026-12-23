@@ -33,7 +33,7 @@ const usersRef = collection(db, "users");
 const reportsRef = collection(db, "reports");
 const emergenciesRef = collection(db, "emergencies");
 
-// ── USERS CRUD (SL. No., Full Name, Email, Phone, Organization, Region) ──
+// ── USERS CRUD (SL. No. is auto-assigned by the UI based on database rows) ──
 export const addUser = (data) => addDoc(usersRef, { role: "USER", ...data, createdAt: Date.now() });
 export const updateUser = (id, data) => updateDoc(doc(db, "users", id), data);
 export const deleteUser = (id) => deleteDoc(doc(db, "users", id));
@@ -45,10 +45,11 @@ export const watchUsers = (cb) =>
 export async function bulkImportUsers(rows) {
   const batch = writeBatch(db);
   for (const r of rows) {
+    const name = String(r["Full Name"] || r.Name || r.name || "").trim();
+    if (!name) continue; // skip blank rows
     const refDoc = doc(usersRef);
     batch.set(refDoc, {
-      slNo: String(r["SL. No."] || r["Sl. No."] || r["SL No"] || r.slNo || "").trim(),
-      name: String(r["Full Name"] || r.Name || r.name || "").trim(),
+      name,
       email: String(r.Email || r.email || "").trim().toLowerCase(),
       phone: String(r.Phone || r.phone || "").trim(),
       org: String(r.Organization || r.org || "").trim(),
