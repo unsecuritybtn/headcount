@@ -156,7 +156,32 @@
           <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
             <h2 class="font-semibold text-base p-4 border-b">Users & Wardens Directory</h2>
             <div class="overflow-x-auto">
-              <div class="w-full overflow-x-auto"><table class="w-full text-left min-w-[700px]">
+              
+          <!-- User Directory Search & Filter Bar -->
+          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2 p-3 border-b bg-slate-50">
+            <input
+              id="userDirSearch"
+              type="text"
+              placeholder="Search by name, email, phone, or org..."
+              class="flex-1 min-w-[200px] border rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+            <select id="userDirOrgFilter" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">All Organizations</option>
+            </select>
+            <select id="userDirRegionFilter" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">All Regions</option>
+            </select>
+            <select id="userDirRoleFilter" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">All Roles</option>
+              <option value="USER">Users Only</option>
+              <option value="WARDEN">Wardens Only</option>
+            </select>
+            <button id="userDirClearBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-600 shrink-0">
+              Clear
+            </button>
+            <span id="userDirCount" class="text-[11px] text-slate-500 self-center sm:ml-auto whitespace-nowrap"></span>
+          </div>
+          <div class="w-full overflow-x-auto"><table class="w-full text-left min-w-[700px]">
                 <thead class="bg-slate-50 text-xs text-slate-600 uppercase tracking-wide">
                   <tr>
                     <th class="p-3">SL. No.</th>

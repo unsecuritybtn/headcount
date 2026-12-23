@@ -478,7 +478,24 @@ function renderAdminDashboard() {
   );
 
   if (isSuper) {
-    $("usersTableBody").innerHTML = allUsers.map((u, idx) => `
+    renderUserDirectoryFilters();
+    const filteredUsers = allUsers.filter((u) => {
+      const q = userDirSearchTerm;
+      const matchSearch = !q ||
+        (u.name || "").toLowerCase().includes(q) ||
+        (u.email || "").toLowerCase().includes(q) ||
+        (u.phone || "").toLowerCase().includes(q) ||
+        (u.org || "").toLowerCase().includes(q) ||
+        (u.region || "").toLowerCase().includes(q);
+      const matchOrg = userDirOrgValue === "ALL" || (u.org || "").trim() === userDirOrgValue;
+      const matchReg = userDirRegionValue === "ALL" || (u.region || "").trim() === userDirRegionValue;
+      const matchRole = userDirRoleValue === "ALL" || (u.role || "USER") === userDirRoleValue;
+      return matchSearch && matchOrg && matchReg && matchRole;
+    });
+    if ($("userDirCount")) {
+      $("userDirCount").textContent = `Showing ${filteredUsers.length} of ${allUsers.length}`;
+    }
+    $("usersTableBody").innerHTML = filteredUsers.map((u, idx) => `
       <tr class="border-b text-xs">
         <td class="p-3 text-slate-500 font-medium">${idx + 1}</td>
         <td class="p-3 font-medium">${u.name}</td>
@@ -535,4 +552,59 @@ document.querySelectorAll("#reportStatusFilter button[data-status-filter]").forE
     activeStatusFilter = btn.dataset.statusFilter;
     renderAdminDashboard();
   });
+});
+
+
+let userDirSearchTerm = "";
+let userDirOrgValue = "ALL";
+let userDirRegionValue = "ALL";
+let userDirRoleValue = "ALL";
+
+function renderUserDirectoryFilters() {
+  const orgSelect = $("userDirOrgFilter");
+  const regSelect = $("userDirRegionFilter");
+  if (orgSelect) {
+    const orgs = [...new Set(allUsers.map((u) => (u.org || "").trim()).filter(Boolean))].sort();
+    const prev = userDirOrgValue;
+    orgSelect.innerHTML = `<option value="ALL">All Organizations</option>` +
+      orgs.map((o) => `<option value="${o.replace(/"/g, "&quot;")}">${o}</option>`).join("");
+    orgSelect.value = orgs.includes(prev) ? prev : "ALL";
+    userDirOrgValue = orgSelect.value;
+  }
+  if (regSelect) {
+    const regs = [...new Set(allUsers.map((u) => (u.region || "").trim()).filter(Boolean))].sort();
+    const prev = userDirRegionValue;
+    regSelect.innerHTML = `<option value="ALL">All Regions</option>` +
+      regs.map((r) => `<option value="${r.replace(/"/g, "&quot;")}">${r}</option>`).join("");
+    regSelect.value = regs.includes(prev) ? prev : "ALL";
+    userDirRegionValue = regSelect.value;
+  }
+}
+
+$("userDirSearch")?.addEventListener("input", (e) => {
+  userDirSearchTerm = e.target.value.trim().toLowerCase();
+  renderAdminDashboard();
+});
+$("userDirOrgFilter")?.addEventListener("change", (e) => {
+  userDirOrgValue = e.target.value;
+  renderAdminDashboard();
+});
+$("userDirRegionFilter")?.addEventListener("change", (e) => {
+  userDirRegionValue = e.target.value;
+  renderAdminDashboard();
+});
+$("userDirRoleFilter")?.addEventListener("change", (e) => {
+  userDirRoleValue = e.target.value;
+  renderAdminDashboard();
+});
+$("userDirClearBtn")?.addEventListener("click", () => {
+  userDirSearchTerm = "";
+  userDirOrgValue = "ALL";
+  userDirRegionValue = "ALL";
+  userDirRoleValue = "ALL";
+  if ($("userDirSearch")) $("userDirSearch").value = "";
+  if ($("userDirOrgFilter")) $("userDirOrgFilter").value = "ALL";
+  if ($("userDirRegionFilter")) $("userDirRegionFilter").value = "ALL";
+  if ($("userDirRoleFilter")) $("userDirRoleFilter").value = "ALL";
+  renderAdminDashboard();
 });
