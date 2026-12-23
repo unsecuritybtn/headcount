@@ -3,7 +3,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, addDoc, setDoc, updateDoc, deleteDoc, doc,
+  getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
   getDocs, onSnapshot, query, where, orderBy, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
@@ -35,7 +35,7 @@ const usersRef = collection(db, "users");
 const reportsRef = collection(db, "reports");
 const emergenciesRef = collection(db, "emergencies");
 
-// ── USERS (Excel bulk upload + manual add + Warden assignment) ──
+// ── USERS ──
 export const addUser = (data) => addDoc(usersRef, { role: "USER", ...data, createdAt: Date.now() });
 export const updateUserRole = (id, data) => updateDoc(doc(db, "users", id), data);
 export const deleteUser = (id) => deleteDoc(doc(db, "users", id));
@@ -77,7 +77,7 @@ export const watchReports = (cb) =>
     cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
   );
 
-// ── EMERGENCIES (CRUD + Cascading Delete of all reports & media) ──
+// ── EMERGENCIES (CRUD + Cascading Delete) ──
 export const createEmergency = (data) => addDoc(emergenciesRef, { ...data, active: true, createdAt: Date.now() });
 export const updateEmergency = (id, data) => updateDoc(doc(db, "emergencies", id), { ...data, updatedAt: Date.now() });
 export const watchEmergencies = (cb) =>
@@ -86,11 +86,8 @@ export const watchEmergencies = (cb) =>
   );
 
 export async function deleteEmergencyWithReports(emergencyId) {
-  // 1. Find all reports linked to this emergency
   const q = query(reportsRef, where("emergencyId", "==", emergencyId));
   const snap = await getDocs(q);
-
-  // 2. Delete uploaded images/videos from Storage + Firestore report docs
   const batch = writeBatch(db);
   for (const d of snap.docs) {
     const r = d.data();
@@ -99,7 +96,6 @@ export async function deleteEmergencyWithReports(emergencyId) {
     }
     batch.delete(d.ref);
   }
-  // 3. Delete the emergency itself
   batch.delete(doc(db, "emergencies", emergencyId));
   await batch.commit();
 }
