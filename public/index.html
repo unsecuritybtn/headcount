@@ -7,133 +7,52 @@
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-slate-900 text-white p-4 shadow">
-    <div class="max-w-6xl mx-auto flex justify-between items-center gap-3">
+    <div class="max-w-lg mx-auto flex justify-between items-center">
       <h1 class="text-base sm:text-lg font-bold">DrukSafe — Bhutan Headcount</h1>
-      <nav class="flex gap-2 text-xs font-medium">
-        <button id="btnUserView" class="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600">User App</button>
-        <button id="btnAdminView" class="px-3 py-1.5 rounded bg-amber-500 text-slate-900 hover:bg-amber-400">Admin / Warden Portal</button>
-      </nav>
+      <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">Live</span>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto p-4 space-y-4">
+  <main class="max-w-lg mx-auto p-4 space-y-4">
     <div id="emergencyBanner"></div>
 
-    <!-- 1. USER MOBILE VIEW -->
-    <section id="viewUser" class="max-w-lg mx-auto space-y-4">
-      <div id="regCard" class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
-        <h2 class="font-semibold text-base">First-Time Mobile Registration</h2>
-        <p class="text-xs text-slate-500">Select your organization and name from the directory.</p>
-        <form id="regForm" class="space-y-3">
-          <select id="regOrg" required class="w-full border rounded-lg p-2.5 text-sm bg-white"></select>
-          <select id="regName" required class="w-full border rounded-lg p-2.5 text-sm bg-white"></select>
-          <button type="submit" class="w-full bg-slate-900 text-white py-2.5 rounded-lg text-sm font-medium">Save My Profile</button>
-        </form>
-      </div>
-
-      <div id="checkInCard" class="hidden bg-white p-5 rounded-xl shadow-sm border space-y-3">
-        <div class="flex justify-between items-center">
-          <p id="profileBadge" class="text-xs font-semibold bg-slate-100 px-2 py-1 rounded"></p>
-          <button id="btnChangeProfile" class="text-xs text-blue-600 hover:underline">Switch User</button>
-        </div>
-        <p id="locStatus" class="text-xs text-slate-500">Detecting location...</p>
-        <form id="checkInForm" class="space-y-3">
-          <select name="status" required class="w-full border rounded-lg p-2.5 text-sm bg-white">
-            <option value="SAFE">Safe</option>
-            <option value="NEED_HELP">Need Help</option>
-          </select>
-          <textarea name="note" rows="2" placeholder="Description / current situation" class="w-full border rounded-lg p-2.5 text-sm"></textarea>
-          <input name="media" type="file" accept="image/*,video/*" class="w-full text-xs border rounded-lg p-2 bg-slate-50" />
-          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-medium">Submit Status</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- 2. LOGIN VIEW -->
-    <section id="viewLogin" class="hidden max-w-sm mx-auto bg-white p-6 rounded-xl shadow-sm border space-y-4">
-      <h2 class="font-semibold text-base text-center">Super Admin / Warden Login</h2>
-      <form id="loginForm" class="space-y-3">
-        <input name="email" type="email" required placeholder="Email" class="w-full border rounded-lg p-2.5 text-sm" />
-        <input name="password" type="password" required placeholder="Password" class="w-full border rounded-lg p-2.5 text-sm" />
-        <p id="loginError" class="text-xs text-red-600"></p>
-        <button type="submit" class="w-full bg-slate-900 text-white py-2.5 rounded-lg text-sm font-medium">Sign In</button>
+    <!-- First-Time Registration -->
+    <div id="regCard" class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
+      <h2 class="font-semibold text-base">First-Time Registration</h2>
+      <p class="text-xs text-slate-500">Select your organization and name from the directory.</p>
+      <form id="regForm" class="space-y-3">
+        <select id="regOrg" required class="w-full border rounded-lg p-2.5 text-sm bg-white"></select>
+        <select id="regName" required class="w-full border rounded-lg p-2.5 text-sm bg-white"></select>
+        <button type="submit" class="w-full bg-slate-900 text-white py-2.5 rounded-lg text-sm font-medium">Save My Profile</button>
       </form>
-    </section>
+    </div>
 
-    <!-- 3. ADMIN / WARDEN PORTAL -->
-    <section id="viewAdmin" class="hidden space-y-4">
-      <div class="flex justify-between items-center bg-white p-3 rounded-xl border shadow-sm">
-        <span id="adminRoleBadge" class="text-xs font-semibold text-slate-700"></span>
-        <button id="btnLogout" class="text-xs text-red-600 font-medium hover:underline">Log Out</button>
+    <!-- Check-In Dashboard -->
+    <div id="checkInCard" class="hidden bg-white p-5 rounded-xl shadow-sm border space-y-3">
+      <div class="flex justify-between items-center gap-2">
+        <p id="profileBadge" class="text-xs font-semibold bg-slate-100 px-2.5 py-1 rounded truncate"></p>
+        <button id="btnChangeProfile" class="text-xs text-blue-600 hover:underline shrink-0">Switch User</button>
       </div>
-
-      <div class="grid grid-cols-3 gap-3 text-center">
-        <div class="bg-white p-3 rounded-xl border"><p class="text-xs text-slate-500">Total</p><p id="kpiTotal" class="text-2xl font-bold">0</p></div>
-        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200"><p class="text-xs text-emerald-700">Safe</p><p id="kpiSafe" class="text-2xl font-bold text-emerald-700">0</p></div>
-        <div class="bg-red-50 p-3 rounded-xl border border-red-200"><p class="text-xs text-red-700">Need Help</p><p id="kpiHelp" class="text-2xl font-bold text-red-700">0</p></div>
-      </div>
-
-      <!-- Super Admin Only Tools: Emergencies + Excel Import + User/Warden Mgmt -->
-      <div id="superAdminTools" class="hidden space-y-4">
-        <div class="grid gap-4 md:grid-cols-2">
-          <div class="bg-white p-4 rounded-xl border shadow-sm space-y-2">
-            <h3 class="font-semibold text-sm">Emergency Announcements (CRUD)</h3>
-            <form id="emergencyForm" class="space-y-2">
-              <input name="title" required placeholder="Emergency title" class="w-full border rounded p-2 text-sm" />
-              <select name="severity" class="w-full border rounded p-2 text-sm bg-white"><option value="WARNING">Warning</option><option value="CRITICAL">Critical</option></select>
-              <textarea name="message" required rows="2" placeholder="Instructions..." class="w-full border rounded p-2 text-sm"></textarea>
-              <button id="emSubmitBtn" type="submit" class="w-full bg-red-600 text-white py-2 rounded text-xs font-medium">Announce Emergency</button>
-            </form>
-            <div id="adminEmergencyList" class="border rounded max-h-40 overflow-y-auto"></div>
-          </div>
-
-          <div class="bg-white p-4 rounded-xl border shadow-sm space-y-3">
-            <h3 class="font-semibold text-sm">Upload Users via Excel (.xlsx / .csv)</h3>
-            <p class="text-xs text-slate-500">Columns: <b>Name, Organization, Region, Email, Role, WardenEmail</b></p>
-            <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs border rounded p-2 bg-slate-50" />
-            <hr />
-            <h4 class="font-semibold text-xs">Or Add Single User / Warden</h4>
-            <form id="addUserForm" class="grid grid-cols-2 gap-2 text-xs">
-              <input name="name" required placeholder="Name" class="border rounded p-1.5" />
-              <input name="org" required placeholder="Organization" class="border rounded p-1.5" />
-              <input name="region" required placeholder="Region (Dzongkhag)" class="border rounded p-1.5" />
-              <input name="email" type="email" placeholder="Email (for Warden login)" class="border rounded p-1.5" />
-              <select name="role" class="border rounded p-1.5 bg-white"><option value="USER">User</option><option value="WARDEN">Warden</option></select>
-              <input name="wardenEmail" placeholder="Assigned Warden Email" class="border rounded p-1.5" />
-              <button type="submit" class="col-span-2 bg-slate-900 text-white py-1.5 rounded font-medium">Add User</button>
-            </form>
-          </div>
+      <p id="locStatus" class="text-xs text-slate-500">Detecting GPS/IP location...</p>
+      <form id="checkInForm" class="space-y-3">
+        <select name="status" required class="w-full border rounded-lg p-2.5 text-sm bg-white">
+          <option value="SAFE">Safe</option>
+          <option value="NEED_HELP">Need Help</option>
+        </select>
+        <textarea name="note" rows="2" placeholder="Description / current situation (optional)" class="w-full border rounded-lg p-2.5 text-sm"></textarea>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Attach Photo or Video (optional)</label>
+          <input name="media" type="file" accept="image/*,video/*" class="w-full text-xs border rounded-lg p-2 bg-slate-50" />
         </div>
-
-        <div class="bg-white rounded-xl border shadow-sm overflow-x-auto">
-          <h3 class="font-semibold text-sm p-3 border-b">Users & Wardens Directory</h3>
-          <table class="w-full text-left">
-            <thead class="bg-slate-50 text-xs text-slate-600">
-              <tr><th class="p-2">Name</th><th class="p-2">Organization</th><th class="p-2">Region</th><th class="p-2">Role</th><th class="p-2">Action</th></tr>
-            </thead>
-            <tbody id="usersTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="bg-white p-4 rounded-xl border shadow-sm">
-          <h3 class="font-semibold text-sm mb-2">Bhutan Map</h3>
-          <div id="bhutanMapContainer" class="w-full min-h-[180px]"></div>
-        </div>
-        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
-          <h3 class="font-semibold text-sm p-3 border-b">Live Check-In Reports</h3>
-          <div id="reportList" class="max-h-96 overflow-y-auto"></div>
-        </div>
-      </div>
-    </section>
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-medium">Submit Status</button>
+      </form>
+    </div>
   </main>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/user-app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
