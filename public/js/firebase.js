@@ -25,19 +25,17 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 const storage = getStorage(app);
 
-// Auth helpers
 export const loginAdmin = (email, password) => signInWithEmailAndPassword(auth, email, password);
 export const logoutAdmin = () => signOut(auth);
 export const watchAuth = (cb) => onAuthStateChanged(auth, cb);
 
-// Collections
 const usersRef = collection(db, "users");
 const reportsRef = collection(db, "reports");
 const emergenciesRef = collection(db, "emergencies");
 
-// ── USERS ──
+// ── USERS CRUD (SL. No., Full Name, Email, Phone, Organization, Region) ──
 export const addUser = (data) => addDoc(usersRef, { role: "USER", ...data, createdAt: Date.now() });
-export const updateUserRole = (id, data) => updateDoc(doc(db, "users", id), data);
+export const updateUser = (id, data) => updateDoc(doc(db, "users", id), data);
 export const deleteUser = (id) => deleteDoc(doc(db, "users", id));
 export const watchUsers = (cb) =>
   onSnapshot(query(usersRef, orderBy("name")), (snap) =>
@@ -47,14 +45,15 @@ export const watchUsers = (cb) =>
 export async function bulkImportUsers(rows) {
   const batch = writeBatch(db);
   for (const r of rows) {
-    const ref = doc(usersRef);
-    batch.set(ref, {
-      name: String(r.Name || r.name || "").trim(),
-      org: String(r.Organization || r.org || "").trim(),
-      region: String(r.Region || r.region || r.Dzongkhag || "Thimphu").trim(),
+    const refDoc = doc(usersRef);
+    batch.set(refDoc, {
+      slNo: String(r["SL. No."] || r["Sl. No."] || r["SL No"] || r.slNo || "").trim(),
+      name: String(r["Full Name"] || r.Name || r.name || "").trim(),
       email: String(r.Email || r.email || "").trim().toLowerCase(),
+      phone: String(r.Phone || r.phone || "").trim(),
+      org: String(r.Organization || r.org || "").trim(),
+      region: String(r.Region || r.Dzongkhag || r.region || "Thimphu").trim(),
       role: String(r.Role || r.role || "USER").toUpperCase() === "WARDEN" ? "WARDEN" : "USER",
-      wardenEmail: String(r.WardenEmail || r.wardenEmail || "").trim().toLowerCase(),
       createdAt: Date.now(),
     });
   }
@@ -77,7 +76,7 @@ export const watchReports = (cb) =>
     cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
   );
 
-// ── EMERGENCIES (CRUD + Cascading Delete) ──
+// ── EMERGENCIES CRUD + CASCADING DELETE ──
 export const createEmergency = (data) => addDoc(emergenciesRef, { ...data, active: true, createdAt: Date.now() });
 export const updateEmergency = (id, data) => updateDoc(doc(db, "emergencies", id), { ...data, updatedAt: Date.now() });
 export const watchEmergencies = (cb) =>
