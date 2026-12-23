@@ -1,5 +1,5 @@
 import { db, submitReport, uploadMedia, watchEmergencies } from "./firebase.js";
-import { collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { detectLocation } from "./location.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,6 @@ detectLocation().then((loc) => {
     : `Default region: ${loc.dzongkhag}`;
 });
 
-// Restore saved profile on load
 function restoreProfile() {
   const saved = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
   if (saved) {
@@ -27,7 +26,6 @@ function restoreProfile() {
 }
 restoreProfile();
 
-// Render Organization suggestions
 function showOrgSuggestions() {
   const q = $("regOrgInput").value.trim().toLowerCase();
   const orgs = [...new Set(allUsers.map((u) => u.org).filter(Boolean))].sort();
@@ -49,7 +47,6 @@ function showOrgSuggestions() {
       e.preventDefault();
       $("regOrgInput").value = li.dataset.org;
       ul.classList.add("hidden");
-      // Reset selected user if org changed
       selectedUser = null;
       $("selectedUserId").value = "";
       $("selectedUserPreview").classList.add("hidden");
@@ -59,7 +56,6 @@ function showOrgSuggestions() {
   });
 }
 
-// Render Name suggestions (filtered by org if typed, and by name/region/email)
 function showNameSuggestions() {
   const orgFilter = $("regOrgInput").value.trim().toLowerCase();
   const q = $("regNameInput").value.trim().toLowerCase();
@@ -107,7 +103,6 @@ function showNameSuggestions() {
   });
 }
 
-// Input event listeners
 $("regOrgInput").addEventListener("focus", showOrgSuggestions);
 $("regOrgInput").addEventListener("input", showOrgSuggestions);
 $("regOrgInput").addEventListener("blur", () => setTimeout(() => $("orgSuggestions").classList.add("hidden"), 150));
@@ -121,11 +116,9 @@ $("regNameInput").addEventListener("input", () => {
 });
 $("regNameInput").addEventListener("blur", () => setTimeout(() => $("nameSuggestions").classList.add("hidden"), 150));
 
-// Save registration
 $("regForm").onsubmit = (e) => {
   e.preventDefault();
   if (!selectedUser) {
-    // Allow exact-match fallback if user typed full name without clicking suggestion
     const typed = $("regNameInput").value.trim().toLowerCase();
     selectedUser = allUsers.find((u) => (u.name || "").toLowerCase() === typed) || null;
   }
@@ -141,7 +134,6 @@ $("btnChangeProfile").onclick = () => {
   $("checkInCard").classList.add("hidden");
 };
 
-// Emergency banner
 function renderEmergencyBanner() {
   const active = allEmergencies.filter((e) => e.active);
   const el = $("emergencyBanner");
@@ -156,7 +148,6 @@ function renderEmergencyBanner() {
     </div>`).join("");
 }
 
-// Submit Safe / Need Help report
 $("checkInForm").onsubmit = async (e) => {
   e.preventDefault();
   const profile = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
@@ -194,14 +185,27 @@ $("checkInForm").onsubmit = async (e) => {
   }
 };
 
-// Live users listener WITH error handling (catches Firestore permission issues)
+// Fetch ALL users without orderBy so no documents are silently dropped
 onSnapshot(
-  query(collection(db, "users"), orderBy("name")),
+  collection(db, "users"),
   (snap) => {
-    allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    allUsers = snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ...data,
+          name: String(data.name || data["Full Name"] || data.Name || data.fullName || "").trim(),
+          org: String(data.org || data.Organization || data.organization || "").trim(),
+          region: String(data.region || data.Region || data.Dzongkhag || "").trim(),
+        };
+      })
+      .filter((u) => u.name)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
     const statusEl = $("dirStatus");
     if (!allUsers.length) {
-      statusEl.textContent = "No users found in the directory yet. Please ask your Admin to add or upload users.";
+      statusEl.textContent = "No users found in Firestore 'users' collection yet. Add users in /admin first.";
       statusEl.classList.remove("hidden");
     } else {
       statusEl.classList.add("hidden");
@@ -209,7 +213,7 @@ onSnapshot(
   },
   (err) => {
     const statusEl = $("dirStatus");
-    statusEl.textContent = `Could not load user directory (${err.code}). Please allow public read on the 'users' collection in Firestore Rules.`;
+    statusEl.textContent = `Firestore error (${err.code}): Check Firestore Rules for public read on 'users'.`;
     statusEl.classList.remove("hidden");
   }
 );
