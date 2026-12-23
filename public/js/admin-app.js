@@ -393,8 +393,8 @@ function renderAdminDashboard() {
 
   $("reportList").innerHTML = filteredReports.map((r) => {
     const em = allEmergencies.find((x) => x.id === r.emergencyId);
-    const emTitle = em ? em.title : "Emergency";
-    const emDate = em ? formatDate(em.createdAt) : formatDate(r.createdAt);
+    const emTitle = em ? (em.title || "Untitled Emergency") : "Emergency";
+    const emDate = em ? formatDate(em.createdAt || em.timestamp || em.date) : formatDate(r.createdAt || r.timestamp);
     const mapsUrl = r.lat != null && r.lng != null ? `https://www.google.com/maps?q=${r.lat},${r.lng}` : null;
     const media = r.mediaUrl
       ? r.mediaType?.startsWith("video/")
@@ -421,16 +421,16 @@ function renderAdminDashboard() {
 
   $("adminEmergencyList").innerHTML = allEmergencies.map((em) => {
     const count = scopedReports.filter((r) => r.emergencyId === em.id).length;
-    const createdText = formatDate(em.createdAt);
+    const createdText = formatDate(em.createdAt || em.timestamp || em.date);
     return `
     <div class="p-3 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 text-sm border-b">
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-1.5">
           <p class="font-semibold text-slate-900 break-words">${em.title || "Untitled Emergency"}</p>
-          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${em.severity}</span>
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${em.severity || "INFO"}</span>
         </div>
         <p class="text-xs text-slate-600 mt-0.5 break-words">${em.message || ""}</p>
-        <p class="text-[11px] text-slate-400 mt-1">Created: ${createdText} • ${count} report${count === 1 ? "" : "s"} received</p>
+        <p class="text-[11px] text-slate-500 mt-1">📅 Created: ${createdText} • ${count} report${count === 1 ? "" : "s"}</p>
       </div>
       <div class="flex flex-wrap gap-2 text-xs shrink-0 items-center">
         <button data-view-em="${em.id}" class="bg-slate-900 hover:bg-slate-700 text-white px-2.5 py-1.5 rounded-md font-medium">View Details & Map</button>
