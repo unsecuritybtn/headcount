@@ -18,6 +18,7 @@ let allEmergencies = [];
 let currentUser = null;
 let currentRole = null;
 let wardenRegion = null;
+let wardenOrg = null;
 let activeDzongkhag = null;
 let editingEmergencyId = null;
 let editingUserId = null;
@@ -48,10 +49,11 @@ function applyRole() {
 
   currentRole = isSuper ? "SUPER_ADMIN" : "WARDEN";
   wardenRegion = userRecord?.region || null;
+  wardenOrg = userRecord?.org || null;
 
   $("adminRoleBadge").textContent = isSuper
     ? `Super Admin (${email})`
-    : `Warden (${email})${wardenRegion ? ` — Region: ${wardenRegion}` : ""}`;
+    : `Warden (${email})${wardenOrg || wardenRegion ? ` — ${wardenOrg || "All Orgs"} • ${wardenRegion || "All Regions"}` : ""}`;
   $("superAdminTools").classList.toggle("hidden", !isSuper);
 }
 
@@ -60,6 +62,7 @@ watchAuth((user) => {
   if (!user) {
     currentRole = null;
     wardenRegion = null;
+    wardenOrg = null;
     $("viewLogin").classList.remove("hidden");
     $("viewAdmin").classList.add("hidden");
     $("btnLogout").classList.add("hidden");
@@ -72,7 +75,7 @@ watchAuth((user) => {
   renderAdminDashboard();
 });
 
-// Excel Upload (SL. No. column is ignored automatically)
+// Excel Upload
 $("excelInput")?.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -84,7 +87,7 @@ $("excelInput")?.addEventListener("change", async (e) => {
   e.target.value = "";
 });
 
-// Add / Update User (no SL. No. field)
+// Add / Update User
 $("addUserForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -125,16 +128,96 @@ $("emergencyForm").onsubmit = async (e) => {
   e.target.reset();
 };
 
+function renderOrgCards(scopedUsers, scopedReports) {
+  const grid = $("orgCardsGrid");
+  if (!grid) return;
+
+  const orgNames = [...new Set([
+    ...scopedUsers.map((u) => (u.org || "").trim()),
+    ...scopedReports.map((r) => (r.org || "").trim()),
+  ].filter(Boolean))].sort();
+
+  if (!orgNames.length) {
+    grid.innerHTML = `<div class="col-span-full bg-white p-4 rounded-xl border text-xs text-slate-400">No organizations yet. Add or import users to generate organization cards automatically.</div>`;
+    return;
+  }
+
+  grid.innerHTML = orgNames.map((orgName) => {
+    const orgUsers = scopedUsers.filter((u) => (u.org || "").trim().toLowerCase() === orgName.toLowerCase());
+    const orgReports = scopedReports.filter((r) => (r.org || "").trim().toLowerCase() === orgName.toLowerCase());
+
+    // Keep only the latest report per user for accurate counts
+    const latestByUser = new Map();
+    orgReports.forEach((r) => {
+      const key = r.userId || r.name;
+      if (!latestByUser.has(key)) latestByUser.set(key, r);
+    });
+    const latest = [...latestByUser.values()];
+    const safeCount = latest.filter((r) => r.status === "SAFE").length;
+    const helpCount = latest.filter((r) => r.status === "NEED_HELP").length;
+    const unreported = Math.max(orgUsers.length - latest.length, 0);
+
+    const wardens = orgUsers.filter((u) => u.role === "WARDEN");
+    const regions = [...new Set(orgUsers.map((u) => u.region).filter(Boolean))];
+
+    return `
+      <div class="bg-white p-4 rounded-xl border shadow-sm space-y-3">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <h3 class="font-semibold text-sm text-slate-900">${orgName}</h3>
+            <p class="text-[11px] text-slate-500">${regions.length ? regions.join(", ") : "No regions"}</p>
+          </div>
+          <span class="text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full shrink-0">
+            ${orgUsers.length} user${orgUsers.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-emerald-50 border border-emerald-100 rounded-lg py-1.5">
+            <p class="text-[10px] text-emerald-700 font-medium">Safe</p>
+            <p class="text-base font-bold text-emerald-700">${safeCount}</p>
+          </div>
+          <div class="bg-red-50 border border-red-100 rounded-lg py-1.5">
+            <p class="text-[10px] text-red-700 font-medium">Need Help</p>
+            <p class="text-base font-bold text-red-700">${helpCount}</p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg py-1.5">
+            <p class="text-[10px] text-slate-600 font-medium">Pending</p>
+            <p class="text-base font-bold text-slate-700">${unreported}</p>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t text-[11px] text-slate-600">
+          <span class="font-medium text-slate-700">Wardens:</span>
+          ${wardens.length
+            ? wardens.map((w) => `${w.name} (${w.region})`).join(", ")
+            : `<span class="text-slate-400">Unassigned</span>`}
+        </div>
+      </div>`;
+  }).join("");
+}
+
 function renderAdminDashboard() {
   if (!currentUser) return;
   applyRole();
   const isSuper = currentRole === "SUPER_ADMIN";
 
+  // Wardens are scoped to their specific Organization + Region
+  const scopedUsers = isSuper
+    ? allUsers
+    : allUsers.filter((u) => {
+        const matchOrg = wardenOrg ? (u.org || "").toLowerCase() === wardenOrg.toLowerCase() : true;
+        const matchReg = wardenRegion ? (u.region || "").toLowerCase() === wardenRegion.toLowerCase() : true;
+        return (wardenOrg || wardenRegion) && matchOrg && matchReg;
+      });
+
   const scopedReports = isSuper
     ? allReports
-    : wardenRegion
-      ? allReports.filter((r) => (r.region || r.dzongkhag || "").toLowerCase() === wardenRegion.toLowerCase())
-      : [];
+    : allReports.filter((r) => {
+        const matchOrg = wardenOrg ? (r.org || "").toLowerCase() === wardenOrg.toLowerCase() : true;
+        const matchReg = wardenRegion ? (r.region || r.dzongkhag || "").toLowerCase() === wardenRegion.toLowerCase() : true;
+        return (wardenOrg || wardenRegion) && matchOrg && matchReg;
+      });
 
   const filteredReports = activeDzongkhag
     ? scopedReports.filter((r) => r.dzongkhag === activeDzongkhag)
@@ -143,6 +226,8 @@ function renderAdminDashboard() {
   $("kpiTotal").textContent = scopedReports.length;
   $("kpiSafe").textContent = scopedReports.filter((r) => r.status === "SAFE").length;
   $("kpiHelp").textContent = scopedReports.filter((r) => r.status === "NEED_HELP").length;
+
+  renderOrgCards(scopedUsers, scopedReports);
 
   $("reportList").innerHTML = filteredReports.map((r) => {
     const mapsUrl = r.lat != null && r.lng != null ? `https://www.google.com/maps?q=${r.lat},${r.lng}` : null;
@@ -196,7 +281,6 @@ function renderAdminDashboard() {
     }
   );
 
-  // Users Directory with automatic SL. No. (index + 1)
   if (isSuper) {
     $("usersTableBody").innerHTML = allUsers.map((u, idx) => `
       <tr class="border-b text-xs">

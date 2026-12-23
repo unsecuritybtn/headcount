@@ -63,6 +63,16 @@
         </div>
       </div>
 
+      
+      <!-- Dynamic Organization-Wise Cards -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h2 class="font-semibold text-base">Organization-Wise Summary</h2>
+          <span class="text-xs text-slate-500">Auto-updates as new organizations are added</span>
+        </div>
+        <div id="orgCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
       <!-- Super Admin Only Tools (Rows 2, 3, 4) -->
       <div id="superAdminTools" class="hidden space-y-6">
 
@@ -109,7 +119,7 @@
                 <input name="region" required placeholder="Region (Dzongkhag)" class="border rounded-lg p-2" />
                 <select name="role" class="sm:col-span-2 lg:col-span-2 border rounded-lg p-2 bg-white">
                   <option value="USER">User</option>
-                  <option value="WARDEN">Warden (manages everyone in this Region)</option>
+                  <option value="WARDEN">Warden (manages this Organization in this Region)</option>
                 </select>
                 <button id="userSubmitBtn" type="submit" class="bg-slate-900 hover:bg-slate-800 text-white py-2 px-4 rounded-lg font-medium">
                   Add User
