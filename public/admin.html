@@ -38,6 +38,23 @@
 
       <!-- ROW 1: Current Emergency, Live Data (KPIs), Map & Live Reports -->
       <div class="space-y-4">
+        
+        <!-- Current / Latest Emergency Header Banner -->
+        <div id="latestEmergencyBanner" class="hidden bg-white border-l-4 border-red-600 rounded-xl p-4 shadow-sm border flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-700 px-2 py-0.5 rounded-full">Latest Emergency</span>
+              <h2 id="latestEmTitle" class="text-base sm:text-lg font-bold text-slate-900 break-words"></h2>
+              <span id="latestEmSeverity" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700"></span>
+            </div>
+            <p id="latestEmMessage" class="text-xs text-slate-600 mt-1 break-words"></p>
+          </div>
+          <div class="text-xs text-slate-500 shrink-0 sm:text-right">
+            <p class="font-medium text-slate-700">Date Created</p>
+            <p id="latestEmDate"></p>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
           <div class="bg-white p-4 rounded-xl border shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Reports</p>

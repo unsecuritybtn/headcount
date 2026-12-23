@@ -385,6 +385,22 @@ function renderAdminDashboard() {
     }
   });
 
+  
+  // Populate Latest Emergency Banner above KPIs
+  const latestBanner = $("latestEmergencyBanner");
+  if (latestBanner) {
+    const activeEm = allEmergencies.find((em) => em.active) || allEmergencies[0];
+    if (activeEm) {
+      $("latestEmTitle").textContent = activeEm.title || "Untitled Emergency";
+      $("latestEmSeverity").textContent = activeEm.severity || "INFO";
+      $("latestEmMessage").textContent = activeEm.message || "";
+      $("latestEmDate").textContent = formatDate(activeEm.createdAt || activeEm.timestamp || activeEm.date);
+      latestBanner.classList.remove("hidden");
+    } else {
+      latestBanner.classList.add("hidden");
+    }
+  }
+
   $("kpiTotal").textContent = scopedReports.length;
   $("kpiSafe").textContent = scopedReports.filter((r) => r.status === "SAFE").length;
   $("kpiHelp").textContent = scopedReports.filter((r) => r.status === "NEED_HELP").length;
