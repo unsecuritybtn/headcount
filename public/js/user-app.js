@@ -219,3 +219,41 @@ onSnapshot(
 );
 
 watchEmergencies((em) => { allEmergencies = em; renderEmergencyBanner(); });
+
+// ── EXPLICIT EXACT LOCATION PERMISSION ──
+async function requestExactLocation() {
+  const statusEl = document.getElementById("locStatus");
+  const btn = document.getElementById("btnEnableLocation");
+  if (!statusEl) return;
+
+  statusEl.textContent = "Requesting high-accuracy GPS permission...";
+  if (btn) btn.textContent = "Locating...";
+
+  // Check current permission state if supported
+  if (navigator.permissions?.query) {
+    try {
+      const perm = await navigator.permissions.query({ name: "geolocation" });
+      if (perm.state === "denied") {
+        statusEl.textContent = "Location blocked. Tap the lock icon in your address bar → Location → Allow.";
+        if (btn) btn.textContent = "Retry GPS";
+        return;
+      }
+    } catch {}
+  }
+
+  const loc = await detectLocation();
+  detectedLoc = loc;
+
+  if (loc.lat && loc.source.startsWith("GPS")) {
+    statusEl.textContent = `Exact GPS: ${loc.place ? loc.place + ", " : ""}${loc.dzongkhag} (${loc.lat}, ${loc.lng} • ${loc.source})`;
+    if (btn) btn.textContent = "Refresh GPS";
+  } else if (loc.lat) {
+    statusEl.textContent = `Approximate location (${loc.source}): ${loc.dzongkhag}. Tap "Allow Exact GPS" for precise pin.`;
+    if (btn) btn.textContent = "Allow Exact GPS";
+  } else {
+    statusEl.textContent = "Could not detect location. Please enable GPS in device settings.";
+    if (btn) btn.textContent = "Allow Exact GPS";
+  }
+}
+
+document.getElementById("btnEnableLocation")?.addEventListener("click", requestExactLocation);

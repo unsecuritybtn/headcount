@@ -58,7 +58,12 @@
         <p id="profileBadge" class="text-xs font-semibold bg-slate-100 px-2.5 py-1 rounded truncate"></p>
         <button id="btnChangeProfile" class="text-xs text-blue-600 hover:underline shrink-0">Switch User</button>
       </div>
-      <p id="locStatus" class="text-xs text-slate-500">Detecting GPS/IP location...</p>
+      <div class="flex items-center justify-between gap-2 bg-slate-50 border rounded-lg p-2.5">
+        <p id="locStatus" class="text-xs text-slate-600">Requesting exact GPS location...</p>
+        <button id="btnEnableLocation" type="button" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium px-2.5 py-1.5 rounded-md shrink-0">
+          Allow Exact GPS
+        </button>
+      </div>
       <form id="checkInForm" class="space-y-3">
         <select name="status" required class="w-full border rounded-lg p-2.5 text-sm bg-white">
           <option value="SAFE">Safe</option>
