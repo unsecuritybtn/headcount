@@ -1,4 +1,4 @@
-import { db, submitReport, uploadMedia, watchEmergencies } from "./firebase.js";
+import { db, submitReport, uploadMedia, watchEmergencies, watchReports } from "./firebase.js";
 import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { detectLocation } from "./location.js";
 
@@ -402,3 +402,164 @@ watchEmergencies((list) => {
     localStorage.setItem("druksafe_seen_emergencies", JSON.stringify([...seenEmergencyIds]));
   }
 });
+
+
+// ── INLINE WARDEN VIEW (NO LOGIN REQUIRED) ──
+let allReportsLive = [];
+let wardenFilter = "ALL";
+let isWardenTabActive = false;
+
+function formatWardenDate(ts) {
+  if (!ts) return "";
+  const d = typeof ts.toDate === "function" ? ts.toDate() : (ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function setWardenTab(showWarden) {
+  isWardenTabActive = showWarden;
+  const checkInCard = $("checkInCard");
+  const wardenView = $("wardenDashboardView");
+  const tabUser = $("tabUserView");
+  const tabWarden = $("tabWardenView");
+
+  if (checkInCard) checkInCard.classList.toggle("hidden", showWarden);
+  if (wardenView) wardenView.classList.toggle("hidden", !showWarden);
+
+  if (tabUser && tabWarden) {
+    tabUser.className = showWarden
+      ? "flex-1 text-xs font-bold py-2 rounded-lg text-slate-300 hover:text-white transition"
+      : "flex-1 text-xs font-bold py-2 rounded-lg bg-white text-slate-900 transition";
+    tabWarden.className = showWarden
+      ? "flex-1 text-xs font-bold py-2 rounded-lg bg-amber-500 text-slate-950 transition"
+      : "flex-1 text-xs font-bold py-2 rounded-lg text-slate-300 hover:text-white transition";
+  }
+  if (showWarden) renderInlineWardenDashboard();
+}
+
+$("tabUserView")?.addEventListener("click", () => setWardenTab(false));
+$("tabWardenView")?.addEventListener("click", () => setWardenTab(true));
+
+document.querySelectorAll("#wardenStatusFilter button[data-wfilter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    wardenFilter = btn.dataset.wfilter;
+    document.querySelectorAll("#wardenStatusFilter button[data-wfilter]").forEach((b) => {
+      const val = b.dataset.wfilter;
+      const active = val === wardenFilter;
+      b.className = active
+        ? (val === "SAFE" ? "px-3 py-1 rounded-full font-medium bg-emerald-600 text-white"
+          : val === "NEED_HELP" ? "px-3 py-1 rounded-full font-medium bg-red-600 text-white"
+          : "px-3 py-1 rounded-full font-medium bg-slate-900 text-white")
+        : "px-3 py-1 rounded-full font-medium bg-white border text-slate-700";
+    });
+    renderInlineWardenDashboard();
+  });
+});
+
+function syncInlineWardenAccess() {
+  const nav = $("wardenToggleNav");
+  if (!nav) return;
+  const saved = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
+  if (!saved) {
+    nav.classList.add("hidden");
+    $("wardenDashboardView")?.classList.add("hidden");
+    return;
+  }
+  const liveUser = allUsers.find((u) => u.id === saved.id) || saved;
+  localStorage.setItem("druksafe_profile", JSON.stringify(liveUser));
+
+  if (liveUser.role === "WARDEN") {
+    nav.classList.remove("hidden");
+    // Hide the old /admin redirect button if present
+    $("btnWardenPortal")?.classList.add("hidden");
+    if (isWardenTabActive) renderInlineWardenDashboard();
+  } else {
+    nav.classList.add("hidden");
+    $("wardenDashboardView")?.classList.add("hidden");
+    if (isWardenTabActive) setWardenTab(false);
+  }
+}
+
+function renderInlineWardenDashboard() {
+  const saved = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
+  if (!saved || saved.role !== "WARDEN") return;
+
+  const myOrg = (saved.org || "").toLowerCase();
+  const myRegion = (saved.region || "").toLowerCase();
+
+  $("wardenScopeBadge").textContent = `${saved.org || "All Orgs"} • ${saved.region || "All Regions"}`;
+
+  const activeEm = allEmergencies.find((em) => em.active) || allEmergencies[0];
+  $("wardenEmTitle").textContent = activeEm ? `${activeEm.title} (${activeEm.severity})` : "No active emergency";
+  $("wardenEmDate").textContent = activeEm ? `Created: ${formatWardenDate(activeEm.createdAt || activeEm.timestamp)}` : "";
+
+  const scopedUsers = allUsers.filter((u) =>
+    (!myOrg || (u.org || "").toLowerCase() === myOrg) &&
+    (!myRegion || (u.region || "").toLowerCase() === myRegion)
+  );
+
+  const emReports = activeEm
+    ? allReportsLive.filter((r) => r.emergencyId === activeEm.id)
+    : [];
+
+  const latestByUser = new Map();
+  emReports.forEach((r) => {
+    const key = r.userId || r.name;
+    if (!latestByUser.has(key)) latestByUser.set(key, r);
+  });
+
+  const rows = scopedUsers.map((u) => {
+    const rep = latestByUser.get(u.id) || latestByUser.get(u.name) || null;
+    const status = rep ? rep.status : "PENDING";
+    return { user: u, report: rep, status };
+  });
+
+  const safeCount = rows.filter((x) => x.status === "SAFE").length;
+  const helpCount = rows.filter((x) => x.status === "NEED_HELP").length;
+  const pendingCount = rows.filter((x) => x.status === "PENDING").length;
+
+  $("wKpiSafe").textContent = safeCount;
+  $("wKpiHelp").textContent = helpCount;
+  $("wKpiPending").textContent = pendingCount;
+  $("wTotalMembers").textContent = `${rows.length} member${rows.length === 1 ? "" : "s"}`;
+
+  const visible = wardenFilter === "ALL" ? rows : rows.filter((x) => x.status === wardenFilter);
+  const listEl = $("wardenReportList");
+  if (!listEl) return;
+
+  listEl.innerHTML = visible.map(({ user, report, status }) => {
+    const badgeClass = status === "SAFE"
+      ? "bg-emerald-100 text-emerald-700"
+      : status === "NEED_HELP"
+        ? "bg-red-100 text-red-700"
+        : "bg-slate-100 text-slate-600";
+    const badgeLabel = status === "SAFE" ? "Safe" : status === "NEED_HELP" ? "Need Help" : "Pending";
+    const mapsUrl = report?.lat != null && report?.lng != null
+      ? `https://www.google.com/maps?q=${report.lat},${report.lng}`
+      : null;
+
+    return `
+      <div class="p-3 text-xs">
+        <div class="flex justify-between items-start gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 break-words">${user.name}</p>
+            <p class="text-slate-500">${user.phone || "No phone"} • ${user.region}</p>
+            ${report?.note ? `<p class="text-slate-700 mt-1 break-words">${report.note}</p>` : ""}
+            ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" class="text-blue-600 font-medium hover:underline mt-1 inline-block">📍 View GPS Pin</a>` : ""}
+          </div>
+          <span class="px-2 py-0.5 rounded font-semibold shrink-0 ${badgeClass}">${badgeLabel}</span>
+        </div>
+      </div>`;
+  }).join("") || `<p class="p-4 text-xs text-slate-400">No members matching this filter.</p>`;
+}
+
+// Keep Warden Dashboard updated in real time
+watchReports((reps) => {
+  allReportsLive = reps;
+  if (isWardenTabActive) renderInlineWardenDashboard();
+});
+
+// Hook into existing user snapshot updates
+const _origSync = typeof syncWardenNav === "function" ? syncWardenNav : () => {};
+setInterval(syncInlineWardenAccess, 1500);
+syncInlineWardenAccess();

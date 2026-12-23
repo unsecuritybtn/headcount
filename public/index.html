@@ -19,6 +19,64 @@
     </div>
   </header>
 
+  <!-- Warden View Toggle Navbar (shown live when user role === WARDEN, NO LOGIN REQUIRED) -->
+  <nav id="wardenToggleNav" class="hidden max-w-lg mx-auto mt-3 px-4">
+    <div class="bg-slate-900 text-white p-1.5 rounded-xl flex gap-1.5 shadow-sm">
+      <button type="button" id="tabUserView" class="flex-1 text-xs font-bold py-2 rounded-lg bg-white text-slate-900 transition">
+        My Check-In
+      </button>
+      <button type="button" id="tabWardenView" class="flex-1 text-xs font-bold py-2 rounded-lg text-slate-300 hover:text-white transition">
+        🛡️ View as Warden
+      </button>
+    </div>
+  </nav>
+
+  <!-- Inline Warden Dashboard (No Login Required — scoped to Warden Org + Region) -->
+  <section id="wardenDashboardView" class="hidden max-w-lg mx-auto p-4 space-y-4">
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">Warden View</span>
+        <span id="wardenScopeBadge" class="text-xs font-semibold text-amber-900 text-right"></span>
+      </div>
+      <p id="wardenEmTitle" class="text-sm font-bold text-slate-900 mt-2">No active emergency</p>
+      <p id="wardenEmDate" class="text-[11px] text-slate-600"></p>
+    </div>
+
+    <!-- Live KPIs -->
+    <div class="grid grid-cols-3 gap-2.5 text-center">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+        <p class="text-[11px] font-medium text-emerald-700">Safe</p>
+        <p id="wKpiSafe" class="text-2xl font-bold text-emerald-700">0</p>
+      </div>
+      <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+        <p class="text-[11px] font-medium text-red-700">Need Help</p>
+        <p id="wKpiHelp" class="text-2xl font-bold text-red-700">0</p>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <p class="text-[11px] font-medium text-slate-600">Pending</p>
+        <p id="wKpiPending" class="text-2xl font-bold text-slate-700">0</p>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div id="wardenStatusFilter" class="flex flex-wrap gap-1.5 text-xs">
+      <button type="button" data-wfilter="ALL" class="px-3 py-1 rounded-full font-medium bg-slate-900 text-white">All</button>
+      <button type="button" data-wfilter="SAFE" class="px-3 py-1 rounded-full font-medium bg-white border text-emerald-700">Safe</button>
+      <button type="button" data-wfilter="NEED_HELP" class="px-3 py-1 rounded-full font-medium bg-white border text-red-700">Need Help</button>
+      <button type="button" data-wfilter="PENDING" class="px-3 py-1 rounded-full font-medium bg-white border text-slate-700">Pending</button>
+    </div>
+
+    <!-- Scoped Users & Reports List -->
+    <div class="bg-white border rounded-xl shadow-sm overflow-hidden">
+      <div class="px-3.5 py-2.5 border-b bg-slate-50 flex justify-between items-center text-xs">
+        <span class="font-semibold text-slate-700">Team Status</span>
+        <span id="wTotalMembers" class="text-slate-500">0 members</span>
+      </div>
+      <div id="wardenReportList" class="divide-y max-h-[60vh] overflow-y-auto"></div>
+    </div>
+  </section>
+
+
   <main class="max-w-lg mx-auto p-4 space-y-4">
     <div id="emergencyBanner"></div>
 
