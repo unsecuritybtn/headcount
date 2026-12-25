@@ -179,10 +179,19 @@ $("checkInForm").onsubmit = async (e) => {
   btn.disabled = true; btn.textContent = "Submitting...";
   try {
     const fd = new FormData(e.target);
-    const file = e.target.media?.files?.[0];
-    const media = await uploadMedia(file);
+    const media = null; // Image upload disabled
 
-    await submitReport({
+    if (allReportsLive.some((r) => r.emergencyId === activeEm.id && r.userId === profile.id)) {
+      alert("You have already submitted a report for this emergency.");
+      return;
+    }
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      if (submitBtn.disabled) return;
+      submitBtn.disabled = true;
+    }
+    try {
+      await submitReport({
       emergencyId: activeEm.id,
       userId: profile.id,
       name: profile.name,
@@ -198,6 +207,9 @@ $("checkInForm").onsubmit = async (e) => {
       mediaType: media?.type || null,
       mediaPath: media?.path || null,
     });
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
     e.target.reset();
     alert("Status submitted successfully!");
   } finally {
