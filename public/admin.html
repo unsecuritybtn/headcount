@@ -113,7 +113,7 @@
           <form id="emergencyForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <input name="title" required placeholder="Emergency title (e.g., Thimphu Earthquake Drill)" class="md:col-span-2 border rounded-lg p-2.5 text-sm" />
             <select name="severity" class="border rounded-lg p-2.5 text-sm bg-white">
-              <option value="WARNING">Warning</option>
+              <option value="DRILL">Drill</option>
               <option value="CRITICAL">Critical</option>
             </select>
             <button id="emSubmitBtn" type="submit" class="bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 rounded-lg text-sm font-medium">
@@ -188,9 +188,21 @@
             </button>
             <span id="userDirCount" class="text-[11px] text-slate-500 self-center sm:ml-auto whitespace-nowrap"></span>
           </div>
+          
+          <!-- Bulk Actions Bar -->
+          <div id="userBulkBar" class="hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-blue-50 border-b text-xs">
+            <span class="font-medium text-blue-800"><span id="userSelectedCount">0</span> user(s) selected</span>
+            <div class="flex gap-2">
+              <button id="userBulkMakeWardenBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium">Make Warden</button>
+              <button id="userBulkMakeUserBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-600 hover:bg-slate-700 text-white font-medium">Make User</button>
+              <button id="userBulkDeleteBtn" type="button" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium">Delete Selected</button>
+              <button id="userBulkClearBtn" type="button" class="px-2 py-1 rounded-lg border bg-white hover:bg-slate-100 text-slate-600">Cancel</button>
+            </div>
+          </div>
           <div class="w-full overflow-x-auto"><table class="w-full text-left min-w-[700px]">
                 <thead class="bg-slate-50 text-xs text-slate-600 uppercase tracking-wide">
                   <tr>
+                    <th class="p-3 w-10"><input id="userSelectAll" type="checkbox" class="rounded border-slate-300 cursor-pointer" title="Select all visible users"></th>
                     <th class="p-3">SL. No.</th>
                     <th class="p-3">Full Name</th>
                     <th class="p-3">Email</th>
@@ -287,6 +299,106 @@
       </div>
     </div>
   </div>
+
+
+<script type="module">
+  (function initUserBulkActions() {
+    const tbody = document.getElementById("usersTableBody");
+    const bulkBar = document.getElementById("userBulkBar");
+    const countEl = document.getElementById("userSelectedCount");
+    const selectAllEl = document.getElementById("userSelectAll");
+    if (!tbody || !bulkBar || !selectAllEl) return;
+
+    const selectedIds = new Set();
+
+    function ensureRowCheckboxes() {
+      tbody.querySelectorAll("tr").forEach((tr) => {
+        if (tr.querySelector(".user-row-checkbox")) return;
+        const delBtn = tr.querySelector("[data-del-user]");
+        const uid = delBtn ? delBtn.getAttribute("data-del-user") : null;
+        if (!uid) return;
+        const td = document.createElement("td");
+        td.className = "p-3";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "user-row-checkbox rounded border-slate-300 cursor-pointer";
+        cb.dataset.userId = uid;
+        cb.checked = selectedIds.has(uid);
+        td.appendChild(cb);
+        tr.insertBefore(td, tr.firstChild);
+      });
+      syncBulkUI();
+    }
+
+    function syncBulkUI() {
+      const cbs = [...tbody.querySelectorAll(".user-row-checkbox")];
+      countEl.textContent = selectedIds.size;
+      bulkBar.classList.toggle("hidden", selectedIds.size === 0);
+      const allChecked = cbs.length > 0 && cbs.every((c) => c.checked);
+      const someChecked = cbs.some((c) => c.checked);
+      selectAllEl.checked = allChecked;
+      selectAllEl.indeterminate = !allChecked && someChecked;
+    }
+
+    // Watch for table re-renders / searches / filters
+    new MutationObserver(ensureRowCheckboxes).observe(tbody, { childList: true });
+    ensureRowCheckboxes();
+
+    tbody.addEventListener("change", (e) => {
+      if (!e.target.classList.contains("user-row-checkbox")) return;
+      const uid = e.target.dataset.userId;
+      if (e.target.checked) selectedIds.add(uid);
+      else selectedIds.delete(uid);
+      syncBulkUI();
+    });
+
+    selectAllEl.addEventListener("change", (e) => {
+      const checked = e.target.checked;
+      tbody.querySelectorAll(".user-row-checkbox").forEach((cb) => {
+        cb.checked = checked;
+        if (checked) selectedIds.add(cb.dataset.userId);
+        else selectedIds.delete(cb.dataset.userId);
+      });
+      syncBulkUI();
+    });
+
+    document.getElementById("userBulkClearBtn")?.addEventListener("click", () => {
+      selectedIds.clear();
+      tbody.querySelectorAll(".user-row-checkbox").forEach((cb) => (cb.checked = false));
+      syncBulkUI();
+    });
+
+    document.getElementById("userBulkDeleteBtn")?.addEventListener("click", () => {
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+      if (!confirm(`Delete ${ids.length} selected user(s)?`)) return;
+      ids.forEach((uid) => {
+        const btn = tbody.querySelector(`[data-del-user="${uid}"]`);
+        if (btn) btn.click();
+      });
+      selectedIds.clear();
+      syncBulkUI();
+    });
+
+    function bulkToggleRole(targetRole) {
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+      if (!confirm(`Set role to ${targetRole} for ${ids.length} selected user(s)?`)) return;
+      ids.forEach((uid) => {
+        const btn = tbody.querySelector(`[data-toggle-role="${uid}"]`);
+        if (!btn) return;
+        const label = btn.textContent.toLowerCase();
+        if (targetRole === "WARDEN" && label.includes("make warden")) btn.click();
+        if (targetRole === "USER" && label.includes("make user")) btn.click();
+      });
+      selectedIds.clear();
+      syncBulkUI();
+    }
+
+    document.getElementById("userBulkMakeWardenBtn")?.addEventListener("click", () => bulkToggleRole("WARDEN"));
+    document.getElementById("userBulkMakeUserBtn")?.addEventListener("click", () => bulkToggleRole("USER"));
+  })();
+</script>
 
 </body>
 </html>
