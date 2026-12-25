@@ -181,10 +181,6 @@ $("checkInForm").onsubmit = async (e) => {
     const fd = new FormData(e.target);
     const media = null; // Image upload disabled
 
-    if (allReportsLive.some((r) => r.emergencyId === activeEm.id && r.userId === profile.id)) {
-      alert("You have already submitted a report for this emergency.");
-      return;
-    }
     try {
       await submitReport({
       emergencyId: activeEm.id,
