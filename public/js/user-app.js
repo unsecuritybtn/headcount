@@ -40,7 +40,7 @@ function restoreProfile() {
   if (saved) {
     $("regCard").classList.add("hidden");
     if ($("checkInCard")) $("checkInCard").classList.remove("hidden");
-    $("profileBadge").textContent = `${saved.name} • ${saved.org} (${saved.region})`;
+    if ($("profileBadge")) $("profileBadge").textContent = `${saved.name} • ${saved.org} (${saved.region})`;
   }
 }
 restoreProfile();
