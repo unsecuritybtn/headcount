@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrukSafe — Admin & Warden Portal</title>
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen overflow-x-hidden">
+  <header class="bg-slate-900 text-white p-4 shadow sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <h1 class="text-base sm:text-lg font-bold">DrukSafe — Admin & Warden Portal</h1>
+        <span id="adminRoleBadge" class="hidden sm:inline-block text-xs bg-slate-800 text-slate-200 px-2.5 py-1 rounded-full"></span>
+      </div>
+      
+      <nav id="adminSectionNav" class="flex items-center gap-1 overflow-x-auto text-[11px] sm:text-xs font-medium order-3 w-full pt-2 mt-1 border-t border-slate-700/70 lg:order-2 lg:w-auto lg:pt-0 lg:mt-0 lg:border-t-0">
+        <a href="#sec-org-summary" class="admin-nav-link shrink-0 px-2.5 py-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition">Org Summary</a>
+        <a href="#sec-create-emergency" class="admin-nav-link shrink-0 px-2.5 py-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition">Announce Emergency</a>
+        <a href="#sec-recent-emergencies" class="admin-nav-link shrink-0 px-2.5 py-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition">Recent Emergencies</a>
+        <a href="#sec-user-management" class="admin-nav-link shrink-0 px-2.5 py-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition">User Management</a>
+        <a href="#sec-users-directory" class="admin-nav-link shrink-0 px-2.5 py-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition">Directory</a>
+      </nav>
+      <button id="btnLogout" class="hidden text-xs bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded font-medium">Log Out</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- Login View -->
+    <section id="viewLogin" class="max-w-sm mx-auto mt-10 bg-white p-6 rounded-xl shadow-sm border space-y-4">
+      <h2 class="font-semibold text-base text-center">Super Admin / Warden Login</h2>
+      <form id="loginForm" method="post" action="javascript:void(0);" class="space-y-3">
+        <input name="email" type="email" autocomplete="username" required placeholder="Email" class="w-full border rounded-lg p-2.5 text-sm" />
+        <input name="password" type="password" autocomplete="current-password" required placeholder="Password" class="w-full border rounded-lg p-2.5 text-sm" />
+        <p id="loginError" class="text-xs text-red-600"></p>
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-medium">Sign In</button>
+      </form>
+    </section>
+
+    <!-- Admin / Warden Dashboard -->
+    <section id="viewAdmin" class="hidden space-y-6">
+<!-- ROW 1: Current Emergency, Live Data (KPIs), Map & Live Reports -->
+      <div class="space-y-4">
+        
+        <!-- Current / Latest Emergency Header Banner -->
+        <div id="latestEmergencyBanner" class="hidden bg-white border-l-4 border-red-600 rounded-xl p-4 shadow-sm border flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-700 px-2 py-0.5 rounded-full">Latest Emergency</span>
+              <h2 id="latestEmTitle" class="text-base sm:text-lg font-bold text-slate-900 break-words"></h2>
+              <span id="latestEmSeverity" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700"></span>
+            </div>
+            <p id="latestEmMessage" class="text-xs text-slate-600 mt-1 break-words"></p>
+          </div>
+          <div class="text-xs text-slate-500 shrink-0 sm:text-right">
+            <p class="font-medium text-slate-700">Date Created</p>
+            <p id="latestEmDate"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+          <div class="bg-white p-4 rounded-xl border shadow-sm">
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Reports</p>
+            <p id="kpiTotal" class="text-3xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 shadow-sm">
+            <p class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Safe</p>
+            <p id="kpiSafe" class="text-3xl font-bold text-emerald-700 mt-1">0</p>
+          </div>
+          <div class="bg-red-50 p-4 rounded-xl border border-red-200 shadow-sm">
+            <p class="text-xs font-medium text-red-700 uppercase tracking-wide">Need Help</p>
+            <p id="kpiHelp" class="text-3xl font-bold text-red-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl border shadow-sm flex flex-col">
+            <h2 class="font-semibold text-sm mb-3">Live Bhutan Map</h2>
+            <div id="bhutanMapContainer" class="w-full flex-1 min-h-[240px] flex items-center justify-center"></div>
+          </div>
+          <div class="bg-white rounded-xl border shadow-sm overflow-hidden flex flex-col">
+            <h2 class="font-semibold text-sm p-4 border-b">Live Check-In Reports</h2>
+            <div id="reportStatusFilter" class="flex flex-wrap gap-1.5 p-2.5 border-b bg-slate-50 text-xs">
+          <button type="button" data-status-filter="ALL" class="px-2.5 py-1 rounded-full font-medium bg-slate-900 text-white">All (<span id="filterCountAll">0</span>)</button>
+          <button type="button" data-status-filter="SAFE" class="px-2.5 py-1 rounded-full font-medium bg-white border text-emerald-700 hover:bg-emerald-50">Safe (<span id="filterCountSafe">0</span>)</button>
+          <button type="button" data-status-filter="NEED_HELP" class="px-2.5 py-1 rounded-full font-medium bg-white border text-red-700 hover:bg-red-50">Need Help (<span id="filterCountHelp">0</span>)</button>
+        </div>
+        <div id="reportList" class="max-h-[360px] overflow-y-auto divide-y"></div>
+          </div>
+        </div>
+      </div>
+
+      
+      <!-- Dynamic Organization-Wise Cards -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h2 class="font-semibold text-base">Organization-Wise Summary</h2>
+          <span class="text-xs text-slate-500">Auto-updates as new organizations are added</span>
+        </div>
+        <div id="orgCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Super Admin Only Tools (Rows 2, 3, 4) -->
+      <div id="superAdminTools" class="hidden space-y-6">
+
+        <!-- ROW 2: Create New Emergency -->
+        <div class="bg-white p-5 rounded-xl border shadow-sm space-y-3">
+          <h2 class="font-semibold text-base">Create / Announce New Emergency</h2>
+          <form id="emergencyForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input name="title" required placeholder="Emergency title (e.g., Thimphu Earthquake Drill)" class="md:col-span-2 border rounded-lg p-2.5 text-sm" />
+            <select name="severity" class="border rounded-lg p-2.5 text-sm bg-white">
+              <option value="WARNING">Warning</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+            <button id="emSubmitBtn" type="submit" class="bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 rounded-lg text-sm font-medium">
+              Announce Emergency
+            </button>
+            <textarea name="message" required rows="2" placeholder="Emergency instructions for all staff..." class="md:col-span-4 border rounded-lg p-2.5 text-sm"></textarea>
+          </form>
+        </div>
+
+        <!-- ROW 3: List of Recent Emergencies -->
+        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <h2 class="font-semibold text-base p-4 border-b">Recent Emergencies</h2>
+          <div id="adminEmergencyList" class="divide-y max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <!-- ROW 4: User Management -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Excel Upload -->
+            <div class="bg-white p-5 rounded-xl border shadow-sm space-y-2">
+              <h2 class="font-semibold text-sm">Bulk Upload Users (Excel / CSV)</h2>
+              <p class="text-xs text-slate-500">Columns: <b>Full Name, Email, Phone, Organization, Region</b></p>
+              <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs border rounded-lg p-2.5 bg-slate-50" />
+            </div>
+
+            <!-- Add / Edit Single User -->
+            <div class="lg:col-span-2 bg-white p-5 rounded-xl border shadow-sm space-y-3">
+              <h2 class="font-semibold text-sm">Add / Edit User or Warden</h2>
+              <form id="addUserForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
+                <input name="name" required placeholder="Full Name" class="border rounded-lg p-2" />
+                <input name="email" type="email" placeholder="Email" class="border rounded-lg p-2" />
+                <input name="phone" placeholder="Phone" class="border rounded-lg p-2" />
+                <input name="org" required placeholder="Organization" class="border rounded-lg p-2" />
+                <input name="region" required placeholder="Region (Dzongkhag)" class="border rounded-lg p-2" />
+                <select name="role" class="sm:col-span-2 lg:col-span-2 border rounded-lg p-2 bg-white">
+                  <option value="USER">User</option>
+                  <option value="WARDEN">Warden (manages this Organization in this Region)</option>
+                </select>
+                <button id="userSubmitBtn" type="submit" class="bg-slate-900 hover:bg-slate-800 text-white py-2 px-4 rounded-lg font-medium">
+                  Add User
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Responsive Users Table -->
+          <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+            <h2 class="font-semibold text-base p-4 border-b">Users & Wardens Directory</h2>
+            <div class="overflow-x-auto">
+              
+          <!-- User Directory Search & Filter Bar -->
+          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2 p-3 border-b bg-slate-50">
+            <input
+              id="userDirSearch"
+              type="text"
+              placeholder="Search by name, email, phone, or org..."
+              class="flex-1 min-w-[200px] border rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+            <select id="userDirOrgFilter" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">All Organizations</option>
+            </select>
+            <select id="userDirRegionFilter" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">All Regions</option>
+            </select>
+            <select id="userDirRoleFilter" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">All Roles</option>
+              <option value="USER">Users Only</option>
+              <option value="WARDEN">Wardens Only</option>
+            </select>
+            <button id="userDirClearBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-600 shrink-0">
+              Clear
+            </button>
+            <span id="userDirCount" class="text-[11px] text-slate-500 self-center sm:ml-auto whitespace-nowrap"></span>
+          </div>
+          <div class="w-full overflow-x-auto"><table class="w-full text-left min-w-[700px]">
+                <thead class="bg-slate-50 text-xs text-slate-600 uppercase tracking-wide">
+                  <tr>
+                    <th class="p-3">SL. No.</th>
+                    <th class="p-3">Full Name</th>
+                    <th class="p-3">Email</th>
+                    <th class="p-3">Phone</th>
+                    <th class="p-3">Organization</th>
+                    <th class="p-3">Region</th>
+                    <th class="p-3">Role</th>
+                    <th class="p-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y"></tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/admin-app.js?v=1798018843896"></script>
+
+  <!-- Emergency Details & Map Visualization Modal -->
+  <div id="emergencyDetailsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white w-full max-w-5xl max-h-[92vh] rounded-2xl shadow-2xl border flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="p-4 sm:p-5 border-b flex justify-between items-start gap-3 bg-slate-50">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="emDetailTitle" class="text-lg font-bold text-slate-900">Emergency Details</h2>
+            <span id="emDetailSeverity" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700"></span>
+          </div>
+          <p id="emDetailMessage" class="text-xs text-slate-600 mt-1"></p>
+        </div>
+        <button id="closeEmDetailBtn" type="button" class="text-slate-400 hover:text-slate-900 text-xl leading-none px-2 py-1">✕</button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-50 border rounded-xl p-3 text-center">
+            <p class="text-[11px] text-slate-500 font-medium">Total Reports</p>
+            <p id="emDetailTotal" class="text-2xl font-bold text-slate-900">0</p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+            <p class="text-[11px] text-emerald-700 font-medium">Safe</p>
+            <p id="emDetailSafe" class="text-2xl font-bold text-emerald-700">0</p>
+          </div>
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
+            <p class="text-[11px] text-red-700 font-medium">Need Help</p>
+            <p id="emDetailHelp" class="text-2xl font-bold text-red-700">0</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
+            <p class="text-[11px] text-amber-700 font-medium">Pending</p>
+            <p id="emDetailPending" class="text-2xl font-bold text-amber-700">0</p>
+          </div>
+        </div>
+
+        <!-- Status Proportion Bar -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-slate-600 font-medium">
+            <span>Response Breakdown</span>
+            <span id="emDetailPctText">0% reported</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+            <div id="emBarSafe" class="bg-emerald-500 h-full transition-all" style="width:0%"></div>
+            <div id="emBarHelp" class="bg-red-500 h-full transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Interactive Map + Filtered Reports Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="border rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-slate-50 px-3 py-2 border-b flex justify-between items-center text-xs">
+              <span class="font-semibold text-slate-700">Live Report Map (GPS Pins)</span>
+              <span id="emMapCount" class="text-slate-500">0 pinned</span>
+            </div>
+            <div id="emDetailMap" class="w-full h-72 sm:h-80 bg-slate-100"></div>
+          </div>
+
+          <div class="border rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-slate-50 px-3 py-2 border-b flex justify-between items-center gap-2 text-xs">
+              <span class="font-semibold text-slate-700">Reports for This Emergency</span>
+              <select id="emDetailFilter" class="border rounded px-2 py-0.5 bg-white text-xs">
+                <option value="ALL">All Statuses</option>
+                <option value="NEED_HELP">Need Help Only</option>
+                <option value="SAFE">Safe Only</option>
+              </select>
+            </div>
+            <div id="emDetailReportList" class="divide-y max-h-72 sm:max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrukSafe — Emergency Headcount</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen overflow-x-hidden">
+  <header class="bg-slate-900 text-white p-4 shadow">
+    <div class="max-w-lg mx-auto flex flex-wrap justify-between items-center gap-2">
+      <h1 class="text-base sm:text-lg font-bold">DrukSafe — Bhutan Headcount</h1>
+      <div class="flex items-center gap-2">
+        <button id="btnEnableNotif" type="button" class="text-[11px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-2.5 py-1 rounded-full">🔔 Enable Alerts</button>
+        <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">Live</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Warden View Toggle Navbar (shown live when user role === WARDEN, NO LOGIN REQUIRED) -->
+  <nav id="wardenToggleNav" class="hidden w-full max-w-lg mx-auto mt-3 px-3 sm:px-4">
+    <div class="bg-slate-900 text-white p-1.5 rounded-xl flex gap-1.5 shadow-sm">
+      <button type="button" id="tabUserView" class="flex-1 text-xs font-bold py-2 rounded-lg bg-white text-slate-900 transition">
+        My Check-In
+      </button>
+      <button type="button" id="tabWardenView" class="flex-1 text-xs font-bold py-2 rounded-lg text-slate-300 hover:text-white transition">
+        🛡️ View as Warden
+      </button>
+    </div>
+  </nav>
+
+  <!-- Inline Warden Dashboard (No Login Required — scoped to Warden Org + Region) -->
+  <section id="wardenDashboardView" class="hidden w-full max-w-lg mx-auto px-3 sm:px-4 py-3 space-y-3 overflow-x-hidden">
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">Warden View</span>
+        <span id="wardenScopeBadge" class="text-xs font-semibold text-amber-900 text-right"></span>
+      </div>
+      <p id="wardenEmTitle" class="text-sm font-bold text-slate-900 mt-2">No active emergency</p>
+      <p id="wardenEmDate" class="text-[11px] text-slate-600"></p>
+    </div>
+
+    <!-- Live KPIs -->
+    <div class="grid grid-cols-3 gap-2.5 text-center">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+        <p class="text-[11px] font-medium text-emerald-700">Safe</p>
+        <p id="wKpiSafe" class="text-2xl font-bold text-emerald-700">0</p>
+      </div>
+      <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+        <p class="text-[11px] font-medium text-red-700">Need Help</p>
+        <p id="wKpiHelp" class="text-2xl font-bold text-red-700">0</p>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <p class="text-[11px] font-medium text-slate-600">Pending</p>
+        <p id="wKpiPending" class="text-2xl font-bold text-slate-700">0</p>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div id="wardenStatusFilter" class="flex flex-wrap gap-1.5 text-xs">
+      <button type="button" data-wfilter="ALL" class="px-3 py-1 rounded-full font-medium bg-slate-900 text-white">All</button>
+      <button type="button" data-wfilter="SAFE" class="px-3 py-1 rounded-full font-medium bg-white border text-emerald-700">Safe</button>
+      <button type="button" data-wfilter="NEED_HELP" class="px-3 py-1 rounded-full font-medium bg-white border text-red-700">Need Help</button>
+      <button type="button" data-wfilter="PENDING" class="px-3 py-1 rounded-full font-medium bg-white border text-slate-700">Pending</button>
+    </div>
+
+    
+    <!-- Live Team GPS Map (Mobile-Friendly) -->
+    <div class="bg-white border rounded-xl shadow-sm overflow-hidden">
+      <div class="px-3 py-2 border-b bg-slate-50 flex justify-between items-center text-xs">
+        <span class="font-semibold text-slate-700">Live Team Map (GPS Pins)</span>
+        <span id="wMapCount" class="text-slate-500">0 pinned</span>
+      </div>
+      <div id="wardenMap" class="w-full h-64 sm:h-72 bg-slate-100"></div>
+    </div>
+
+    <!-- Scoped Users & Reports List -->
+    <div class="bg-white border rounded-xl shadow-sm overflow-hidden">
+      <div class="px-3.5 py-2.5 border-b bg-slate-50 flex justify-between items-center text-xs">
+        <span class="font-semibold text-slate-700">Team Status</span>
+        <span id="wTotalMembers" class="text-slate-500">0 members</span>
+      </div>
+      <div id="wardenReportList" class="divide-y max-h-[60vh] overflow-y-auto"></div>
+    </div>
+  </section>
+
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+    <div id="emergencyBanner"></div>
+
+    <!-- First-Time Registration with Search & Auto-Suggest -->
+    <div id="regCard" class="bg-white p-5 rounded-xl shadow-sm border space-y-4">
+      <div>
+        <h2 class="font-semibold text-base">First-Time Registration</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Search and select your organization and name from the directory.</p>
+      </div>
+
+      <p id="dirStatus" class="hidden text-xs p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800"></p>
+
+      <form id="regForm" class="space-y-3" autocomplete="off">
+        <!-- Organization Search & Suggest -->
+        <div class="relative">
+          <label class="block text-xs font-medium text-slate-600 mb-1">Organization</label>
+          <input id="regOrgInput" type="text" placeholder="Type to search organization..." class="w-full border rounded-lg p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <ul id="orgSuggestions" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y text-sm"></ul>
+        </div>
+
+        <!-- Name Search & Suggest -->
+        <div class="relative">
+          <label class="block text-xs font-medium text-slate-600 mb-1">Your Name</label>
+          <input id="regNameInput" type="text" required placeholder="Type to search your name..." class="w-full border rounded-lg p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <ul id="nameSuggestions" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg max-h-56 overflow-y-auto divide-y text-sm"></ul>
+        </div>
+
+        <input id="selectedUserId" type="hidden" />
+        <p id="selectedUserPreview" class="hidden text-xs p-2.5 rounded-lg bg-slate-100 text-slate-700 font-medium"></p>
+
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-medium">
+          Save My Profile
+        </button>
+      </form>
+    </div>
+
+    <!-- Check-In Dashboard -->
+    <div id="checkInCard" class="hidden bg-white p-5 rounded-xl shadow-sm border space-y-3">
+      <div class="flex justify-between items-center gap-2">
+        <p id="profileBadge" class="text-xs font-semibold bg-slate-100 px-2.5 py-1 rounded truncate"></p>
+
+      <button id="btnChangeProfile" class="text-xs text-blue-600 hover:underline shrink-0">Switch User</button>
+      </div>
+      <div class="flex items-center justify-between gap-2 bg-slate-50 border rounded-lg p-2.5">
+        <p id="locStatus" class="text-xs text-slate-600">Requesting exact GPS location...</p>
+        <button id="btnEnableLocation" type="button" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium px-2.5 py-1.5 rounded-md shrink-0">
+          Allow Exact GPS
+        </button>
+      </div>
+      <form id="checkInForm" class="space-y-3">
+        <select name="status" required class="w-full border rounded-lg p-2.5 text-sm bg-white">
+          <option value="SAFE">Safe</option>
+          <option value="NEED_HELP">Need Help</option>
+        </select>
+        <textarea name="note" rows="2" placeholder="Description / current situation (optional)" class="w-full border rounded-lg p-2.5 text-sm"></textarea>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Attach Photo or Video (optional)</label>
+          <input name="media" type="file" accept="image/*,video/*" class="w-full text-xs border rounded-lg p-2 bg-slate-50" />
+        </div>
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-medium">Submit Status</button>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="js/user-app.js?v=1798019072612"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+    }
+  </script>
+
+  <!-- Mobile App Install Banner -->
+  <div id="installBanner" class="hidden fixed bottom-3 left-3 right-3 max-w-lg mx-auto bg-slate-900 text-white p-4 rounded-xl shadow-2xl border border-slate-700 z-50">
+    <div class="flex items-start justify-between gap-3">
+      <div class="space-y-1">
+        <p class="text-sm font-bold">Install DrukSafe App</p>
+        <p id="installHint" class="text-xs text-slate-300">Add to your home screen for one-tap emergency check-ins & alerts.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnInstallApp" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg">Install</button>
+        <button id="btnCloseInstall" class="text-slate-400 hover:text-white text-sm px-1">✕</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
