@@ -652,7 +652,9 @@ syncInlineWardenAccess();
 
   function renderMyReportCard() {
     const form = document.querySelector("form#reportForm, form[data-report-form], #reportSection form");
-    if (!form || typeof activeEm === "undefined" || !activeEm || typeof profile === "undefined" || !profile) return;
+    const activeEm = (typeof allEmergencies !== "undefined" ? allEmergencies : []).find((em) => em.active);
+  const profile = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
+  if (!form || !activeEm || !profile) return;
 
     const myReport = allReportsLive.find(
       (r) => r.emergencyId === activeEm.id && r.userId === profile.id
