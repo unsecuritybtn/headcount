@@ -134,7 +134,15 @@
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <!-- Excel Upload -->
             <div class="bg-white p-5 rounded-xl border shadow-sm space-y-2">
-              <h2 class="font-semibold text-sm">Bulk Upload Users (Excel / CSV)</h2>
+                            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-semibold text-sm">Bulk Upload Users (Excel / CSV)</h2>
+                <button id="downloadUserTemplateBtn" type="button" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+                  </svg>
+                  Download Template
+                </button>
+              </div>
               <p class="text-xs text-slate-500">Columns: <b>Full Name, Email, Phone, Organization, Region</b></p>
               <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs border rounded-lg p-2.5 bg-slate-50" />
             </div>
@@ -400,5 +408,41 @@
   })();
 </script>
 
+
+<script>
+  document.getElementById("downloadUserTemplateBtn")?.addEventListener("click", () => {
+    if (typeof XLSX === "undefined") {
+      alert("Excel library is still loading. Please try again in a second.");
+      return;
+    }
+    const sampleData = [
+      {
+        "Full Name": "Karma Dorji",
+        "Email": "karma.dorji@example.com",
+        "Phone": "17123456",
+        "Organization": "UNDP",
+        "Region": "Thimphu"
+      },
+      {
+        "Full Name": "Pema Choden",
+        "Email": "pema.choden@example.com",
+        "Phone": "17654321",
+        "Organization": "UNICEF",
+        "Region": "South"
+      }
+    ];
+    const ws = XLSX.utils.json_to_sheet(sampleData);
+    ws["!cols"] = [
+      { wch: 24 },
+      { wch: 28 },
+      { wch: 15 },
+      { wch: 18 },
+      { wch: 14 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Users");
+    XLSX.writeFile(wb, "DrukSafe_Users_Bulk_Upload_Template.xlsx");
+  });
+</script>
 </body>
 </html>
