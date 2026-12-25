@@ -3,7 +3,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
-  getDocs, onSnapshot, query, where, orderBy, writeBatch,, setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  getDocs, onSnapshot, query, where, orderBy, writeBatch, setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getStorage, ref, uploadBytes, getDownloadURL, deleteObject,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
