@@ -11,7 +11,7 @@ let detectedLoc = { source: "Manual", lat: null, lng: null, dzongkhag: "Thimphu"
 // Auto-detect GPS / IP location
 detectLocation().then((loc) => {
   detectedLoc = loc;
-  if ($("locStatus")) $("locStatus").textContent = loc.lat
+  if ($("locStatus")) if ($("locStatus")) $("locStatus").textContent = loc.lat
     ? `Location ready: ${loc.dzongkhag} (${loc.lat}, ${loc.lng} • ${loc.source})`
     : `Default region: ${loc.dzongkhag}`;
 });
@@ -38,7 +38,7 @@ function syncWardenNav() {
 function restoreProfile() {
   const saved = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
   if (saved) {
-    $("regCard").classList.add("hidden");
+    if ($("regCard")) $("regCard").classList.add("hidden");
     if ($("checkInCard")) $("checkInCard").classList.remove("hidden");
     if ($("profileBadge")) $("profileBadge").textContent = `${saved.name} • ${saved.org} (${saved.region})`;
   }
