@@ -123,15 +123,15 @@ function showNameSuggestions() {
   });
 }
 
-$("regOrgInput").addEventListener("focus", showOrgSuggestions);
-$("regOrgInput").addEventListener("input", showOrgSuggestions);
-$("regOrgInput").addEventListener("blur", () => setTimeout(() => $("orgSuggestions").classList.add("hidden"), 150));
+$("regOrgInput")?.addEventListener("focus", showOrgSuggestions);
+$("regOrgInput")?.addEventListener("input", showOrgSuggestions);
+$("regOrgInput")?.addEventListener("blur", () => setTimeout(() => $("orgSuggestions")?.classList.add("hidden"), 150));
 
-$("regNameInput").addEventListener("focus", showNameSuggestions);
-$("regNameInput").addEventListener("input", () => {
+$("regNameInput")?.addEventListener("focus", showNameSuggestions);
+$("regNameInput")?.addEventListener("input", () => {
   selectedUser = null;
-  $("selectedUserId").value = "";
-  $("selectedUserPreview").classList.add("hidden");
+  if ($("selectedUserId")) $("selectedUserId").value = "";
+  $("selectedUserPreview")?.classList.add("hidden");
   showNameSuggestions();
 });
 $("regNameInput").addEventListener("blur", () => setTimeout(() => $("nameSuggestions").classList.add("hidden"), 150));
