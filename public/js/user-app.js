@@ -11,7 +11,7 @@ let detectedLoc = { source: "Manual", lat: null, lng: null, dzongkhag: "Thimphu"
 // Auto-detect GPS / IP location
 detectLocation().then((loc) => {
   detectedLoc = loc;
-  $("locStatus").textContent = loc.lat
+  if ($("locStatus")) $("locStatus").textContent = loc.lat
     ? `Location ready: ${loc.dzongkhag} (${loc.lat}, ${loc.lng} • ${loc.source})`
     : `Default region: ${loc.dzongkhag}`;
 });
@@ -39,7 +39,7 @@ function restoreProfile() {
   const saved = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
   if (saved) {
     $("regCard").classList.add("hidden");
-    $("checkInCard").classList.remove("hidden");
+    if ($("checkInCard")) $("checkInCard").classList.remove("hidden");
     $("profileBadge").textContent = `${saved.name} • ${saved.org} (${saved.region})`;
   }
 }
@@ -151,7 +151,7 @@ $("btnChangeProfile").onclick = () => {
   localStorage.removeItem("druksafe_profile");
   selectedUser = null;
   $("regCard").classList.remove("hidden");
-  $("checkInCard").classList.add("hidden");
+  if ($("checkInCard")) $("checkInCard").classList.add("hidden");
 };
 
 function renderEmergencyBanner() {
