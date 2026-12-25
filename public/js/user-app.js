@@ -645,3 +645,96 @@ watchReports((reps) => {
 const _origSync = typeof syncWardenNav === "function" ? syncWardenNav : () => {};
 setInterval(syncInlineWardenAccess, 1500);
 syncInlineWardenAccess();
+
+
+// ── VIEW & EDIT SUBMITTED REPORT ──
+(function initEditableUserReport() {
+  const styleId = "editableReportCardStyle";
+  if (!document.getElementById(styleId)) {
+    const s = document.createElement("style");
+    s.id = styleId;
+    s.textContent = ".hidden-edit-mode { display: none !important; }";
+    document.head.appendChild(s);
+  }
+
+  let isEditing = false;
+
+  function renderMyReportCard() {
+    const form = document.querySelector("form#reportForm, form[data-report-form], #reportSection form");
+    if (!form || typeof activeEm === "undefined" || !activeEm || typeof profile === "undefined" || !profile) return;
+
+    const myReport = allReportsLive.find(
+      (r) => r.emergencyId === activeEm.id && r.userId === profile.id
+    );
+
+    let card = document.getElementById("mySubmittedReportCard");
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    if (!myReport) {
+      if (card) card.remove();
+      form.classList.remove("hidden-edit-mode");
+      if (submitBtn && submitBtn.dataset.origLabel) {
+        submitBtn.textContent = submitBtn.dataset.origLabel;
+      }
+      isEditing = false;
+      return;
+    }
+
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "mySubmittedReportCard";
+      card.className = "mb-4 p-4 rounded-xl border border-emerald-200 bg-emerald-50 space-y-2 text-xs";
+      form.parentNode.insertBefore(card, form);
+    }
+
+    const statusBadge = myReport.status === "SAFE"
+      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-semibold">SAFE</span>'
+      : `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white font-semibold">${myReport.status || "SUBMITTED"}</span>`;
+    const timeStr = new Date(myReport.updatedAt || myReport.createdAt).toLocaleString();
+
+    card.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-semibold text-sm text-slate-800">Your Submitted Report</span>
+        ${statusBadge}
+      </div>
+      ${myReport.note || myReport.notes ? `<p class="text-slate-700"><b>Note:</b> ${myReport.note || myReport.notes}</p>` : ""}
+      ${myReport.locationText || myReport.dzongkhag ? `<p class="text-slate-600"><b>Location:</b> ${myReport.locationText || myReport.dzongkhag}</p>` : ""}
+      <p class="text-[11px] text-slate-500">Last saved: ${timeStr}</p>
+      <div class="pt-1">
+        <button id="editMyReportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-medium">
+          ${isEditing ? "Cancel Edit" : "Edit Response"}
+        </button>
+      </div>
+    `;
+
+    document.getElementById("editMyReportBtn").onclick = () => {
+      isEditing = !isEditing;
+      if (isEditing) {
+        // Pre-fill form fields if present
+        if (form.status && myReport.status) form.status.value = myReport.status;
+        if (form.note && myReport.note) form.note.value = myReport.note;
+        if (form.notes && myReport.notes) form.notes.value = myReport.notes;
+        if (submitBtn) {
+          if (!submitBtn.dataset.origLabel) submitBtn.dataset.origLabel = submitBtn.textContent;
+          submitBtn.textContent = "Update Report";
+        }
+        form.classList.remove("hidden-edit-mode");
+      } else {
+        form.classList.add("hidden-edit-mode");
+      }
+      renderMyReportCard();
+    };
+
+    if (!isEditing) {
+      form.classList.add("hidden-edit-mode");
+    } else if (submitBtn) {
+      if (!submitBtn.dataset.origLabel) submitBtn.dataset.origLabel = submitBtn.textContent;
+      submitBtn.textContent = "Update Report";
+      form.classList.remove("hidden-edit-mode");
+    }
+  }
+
+  // Re-render card whenever reports update or form submits
+  const origWatch = window.requestAnimationFrame;
+  setInterval(renderMyReportCard, 1200);
+})();

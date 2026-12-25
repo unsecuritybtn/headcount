@@ -2,10 +2,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
-  getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
-  getDocs, onSnapshot, query, where, orderBy, writeBatch,
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
+  getDocs, onSnapshot, query, where, orderBy, writeBatch,, setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getStorage, ref, uploadBytes, getDownloadURL, deleteObject,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
@@ -76,7 +74,14 @@ export async function uploadMedia(file) {
 }
 
 // ── REPORTS ──
-export const submitReport = (data) => addDoc(reportsRef, { ...data, createdAt: Date.now() });
+export const submitReport = (data) => {
+  const reportId = `${data.emergencyId}_${data.userId}`;
+  return setDoc(doc(db, "reports", reportId), {
+    ...data,
+    updatedAt: Date.now(),
+    createdAt: data.createdAt || Date.now()
+  });
+};
 export const watchReports = (cb) =>
   onSnapshot(query(reportsRef, orderBy("createdAt", "desc")), (snap) =>
     cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
