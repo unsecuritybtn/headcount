@@ -68,8 +68,8 @@ function showOrgSuggestions() {
       $("regOrgInput").value = li.dataset.org;
       ul.classList.add("hidden");
       selectedUser = null;
-      $("selectedUserId").value = "";
-      $("selectedUserPreview").classList.add("hidden");
+      if ($("selectedUserId")) $("selectedUserId").value = "";
+      $("selectedUserPreview")?.classList.add("hidden");
       $("regNameInput").value = "";
       showNameSuggestions();
     };
@@ -117,7 +117,7 @@ function showNameSuggestions() {
       $("regOrgInput").value = u.org;
       $("regNameInput").value = u.name;
       $("selectedUserPreview").textContent = `Selected: ${u.name} (${u.org} • ${u.region})`;
-      $("selectedUserPreview").classList.remove("hidden");
+      $("selectedUserPreview")?.classList.remove("hidden");
       ul.classList.add("hidden");
     };
   });
@@ -130,11 +130,11 @@ $("regOrgInput")?.addEventListener("blur", () => setTimeout(() => $("orgSuggesti
 $("regNameInput")?.addEventListener("focus", showNameSuggestions);
 $("regNameInput")?.addEventListener("input", () => {
   selectedUser = null;
-  if ($("selectedUserId")) $("selectedUserId").value = "";
+  if ($("selectedUserId")) if ($("selectedUserId")) $("selectedUserId").value = "";
   $("selectedUserPreview")?.classList.add("hidden");
   showNameSuggestions();
 });
-$("regNameInput").addEventListener("blur", () => setTimeout(() => $("nameSuggestions").classList.add("hidden"), 150));
+$("regNameInput")?.addEventListener("blur", () => setTimeout(() => $("nameSuggestions").classList.add("hidden"), 150));
 
 $("regForm").onsubmit = (e) => {
   e.preventDefault();
