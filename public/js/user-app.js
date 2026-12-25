@@ -651,7 +651,7 @@ syncInlineWardenAccess();
   let isEditing = false;
 
   function renderMyReportCard() {
-    const form = document.querySelector("form#reportForm, form[data-report-form], #reportSection form");
+    const form = document.getElementById("checkInForm");
     const activeEm = (typeof allEmergencies !== "undefined" ? allEmergencies : []).find((em) => em.active);
   const profile = JSON.parse(localStorage.getItem("druksafe_profile") || "null");
   if (!form || !activeEm || !profile) return;
