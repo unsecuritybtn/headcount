@@ -185,11 +185,6 @@ $("checkInForm").onsubmit = async (e) => {
       alert("You have already submitted a report for this emergency.");
       return;
     }
-    const submitBtn = e.target.querySelector('button[type="submit"]');
-    if (submitBtn) {
-      if (submitBtn.disabled) return;
-      submitBtn.disabled = true;
-    }
     try {
       await submitReport({
       emergencyId: activeEm.id,
@@ -208,7 +203,7 @@ $("checkInForm").onsubmit = async (e) => {
       mediaPath: media?.path || null,
     });
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      
     }
     e.target.reset();
     alert("Status submitted successfully!");
