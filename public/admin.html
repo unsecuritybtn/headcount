@@ -381,22 +381,30 @@
       if (!ids.length) return;
       if (!confirm(`Delete ${ids.length} selected user(s)?`)) return;
 
-      const origConfirm = window.confirm;
-      window.confirm = () => true; // auto-confirm each row during bulk delete
-      try {
-        for (const uid of ids) {
-          const btn = tbody.querySelector(`[data-del-user="${uid}"]`);
-          if (btn) {
-            btn.click();
-            await new Promise((r) => setTimeout(r, 80)); // tiny pause so async deletes don't collide
-          }
-        }
-      } finally {
-        window.confirm = origConfirm;
+      if (typeof window.__dsDeleteUser !== "function") {
+        alert("Delete function is not ready yet. Please refresh the page.");
+        return;
       }
 
-      selectedIds.clear();
-      syncBulkUI();
+      const btn = document.getElementById("userBulkDeleteBtn");
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = `Deleting 0/${ids.length}...`;
+
+      try {
+        for (let i = 0; i < ids.length; i++) {
+          await window.__dsDeleteUser(ids[i]);
+          btn.textContent = `Deleting ${i + 1}/${ids.length}...`;
+        }
+        selectedIds.clear();
+      } catch (err) {
+        console.error("Bulk delete error:", err);
+        alert("Error deleting users: " + (err.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+        syncBulkUI();
+      }
     });
 
     function bulkToggleRole(targetRole) {

@@ -543,6 +543,8 @@ function renderAdminDashboard() {
 }
 
 loadMap($("bhutanMapContainer"), (dz) => { activeDzongkhag = activeDzongkhag === dz ? null : dz; renderAdminDashboard(); });
+window.__dsDeleteUser = deleteUser;
+window.__dsUpdateUser = updateUser;
 watchUsers((u) => { allUsers = u; renderAdminDashboard(); });
 watchEmergencies((em) => { allEmergencies = em; renderAdminDashboard(); });
 watchReports((r) => { allReports = r; renderAdminDashboard(); });
