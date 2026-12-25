@@ -376,14 +376,25 @@
       syncBulkUI();
     });
 
-    document.getElementById("userBulkDeleteBtn")?.addEventListener("click", () => {
+    document.getElementById("userBulkDeleteBtn")?.addEventListener("click", async () => {
       const ids = [...selectedIds];
       if (!ids.length) return;
       if (!confirm(`Delete ${ids.length} selected user(s)?`)) return;
-      ids.forEach((uid) => {
-        const btn = tbody.querySelector(`[data-del-user="${uid}"]`);
-        if (btn) btn.click();
-      });
+
+      const origConfirm = window.confirm;
+      window.confirm = () => true; // auto-confirm each row during bulk delete
+      try {
+        for (const uid of ids) {
+          const btn = tbody.querySelector(`[data-del-user="${uid}"]`);
+          if (btn) {
+            btn.click();
+            await new Promise((r) => setTimeout(r, 80)); // tiny pause so async deletes don't collide
+          }
+        }
+      } finally {
+        window.confirm = origConfirm;
+      }
+
       selectedIds.clear();
       syncBulkUI();
     });
