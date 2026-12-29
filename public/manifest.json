@@ -7,15 +7,15 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "/icons/un-headcount.svg",
+      "src": "/icons/un-headcount.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/un-headcount.svg",
+      "src": "/icons/un-headcount.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
