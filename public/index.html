@@ -200,5 +200,31 @@
     })();
   </script>
 
+  <button id="enable-alerts-btn"
+    style="position:fixed;bottom:64px;right:16px;z-index:9999;background:#10b981;color:#ffffff;padding:10px 16px;border:none;border-radius:9999px;font-family:sans-serif;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+    Enable Alerts
+  </button>
+  <script>
+    (function () {
+      const btn = document.getElementById('enable-alerts-btn');
+      if (!btn) return;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        btn.style.display = 'none';
+      }
+      btn.addEventListener('click', async () => {
+        if (typeof window.enablePushNotifications === 'function') {
+          try {
+            const userId = localStorage.getItem('userId') || 'device_' + Date.now();
+            await window.enablePushNotifications(userId, window.db, window.app);
+            btn.style.display = 'none';
+          } catch (e) {
+            console.error('Push setup failed:', e);
+            alert('Could not enable alerts: ' + e.message);
+          }
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>
