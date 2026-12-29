@@ -67,3 +67,6 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+android-twa/android.keystore
+android-twa/app-release-signed.apk

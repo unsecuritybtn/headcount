@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.web.head_count_15560.twa",
+    "sha256_cert_fingerprints": [
+      "4E:FE:19:65:DC:DC:AC:C3:7E:DC:8B:3D:99:5A:F2:42:A3:6A:9B:24:D9:D5:BC:9F:8A:61:0D:C0:39:CD:D2:7E"
+    ]
+  }
+}]
