@@ -546,8 +546,21 @@ loadMap($("bhutanMapContainer"), (dz) => { activeDzongkhag = activeDzongkhag ===
 window.__dsDeleteUser = deleteUser;
 window.__dsUpdateUser = updateUser;
 watchUsers((u) => { allUsers = u; renderAdminDashboard(); });
-watchEmergencies((em) => { allEmergencies = em; renderAdminDashboard(); });
-watchReports((r) => { allReports = r; renderAdminDashboard(); });
+let _rawReports = [];
+function _syncValidReports() {
+  const validIds = new Set(allEmergencies.map((e) => e.id));
+  allReports = _rawReports.filter((rep) => rep.emergencyId && validIds.has(rep.emergencyId));
+}
+watchEmergencies((em) => {
+  allEmergencies = em;
+  _syncValidReports();
+  renderAdminDashboard();
+});
+watchReports((r) => {
+  _rawReports = r;
+  _syncValidReports();
+  renderAdminDashboard();
+});
 
 document.querySelectorAll("#reportStatusFilter button[data-status-filter]").forEach((btn) => {
   btn.addEventListener("click", () => {
