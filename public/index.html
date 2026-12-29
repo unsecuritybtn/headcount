@@ -177,6 +177,28 @@
     </div>
   </div>
 
-  <a href="https://github.com/unsecuritybtn/headcount/releases/latest/download/app-release-signed.apk" style="position:fixed;bottom:16px;right:16px;z-index:9999;background:#0ea5e9;color:#ffffff;padding:10px 16px;border-radius:9999px;font-family:sans-serif;font-weight:600;font-size:14px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.3);">Download Android App</a>
+  <a id="apk-download-btn"
+     href="https://github.com/unsecuritybtn/headcount/releases/latest/download/app-release-signed.apk"
+     style="display:none;position:fixed;bottom:16px;right:16px;z-index:9999;background:#0ea5e9;color:#ffffff;padding:10px 16px;border-radius:9999px;font-family:sans-serif;font-weight:600;font-size:14px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+    Download Android App
+  </a>
+  <script>
+    (function () {
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true ||
+        document.referrer.startsWith('android-app://');
+
+      if (isAndroid && !isIOS && !isStandalone) {
+        const btn = document.getElementById('apk-download-btn');
+        if (btn) btn.style.display = 'inline-block';
+      }
+    })();
+  </script>
+
 </body>
 </html>
