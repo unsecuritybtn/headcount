@@ -110,3 +110,7 @@ export async function deleteEmergencyWithReports(emergencyId) {
   await batch.commit();
 }
 export const updateUserRole = (id, data) => updateUser(id, data);
+
+// Expose globals for inline HTML handlers (e.g. Enable Alerts button)
+window.app = app;
+window.db = db;
