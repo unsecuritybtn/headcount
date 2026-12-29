@@ -457,6 +457,13 @@ function renderAdminDashboard() {
     </div>`;
   }).join("") || `<p class="p-4 text-xs text-slate-400">No emergencies created yet.</p>`;
 
+  $("adminEmergencyList").querySelectorAll("[data-view-em]").forEach((b) => {
+    b.addEventListener("click", () => {
+      _selectedEmergencyId = b.dataset.viewEm;
+      _syncValidReports();
+      renderAdminDashboard();
+    });
+  });
   $("adminEmergencyList").querySelectorAll("[data-view-em]").forEach((b) =>
     b.onclick = () => openEmergencyDetails(b.dataset.viewEm)
   );
@@ -547,9 +554,15 @@ window.__dsDeleteUser = deleteUser;
 window.__dsUpdateUser = updateUser;
 watchUsers((u) => { allUsers = u; renderAdminDashboard(); });
 let _rawReports = [];
+let _selectedEmergencyId = null;
 function _syncValidReports() {
   const validIds = new Set(allEmergencies.map((e) => e.id));
-  allReports = _rawReports.filter((rep) => rep.emergencyId && validIds.has(rep.emergencyId));
+  if (!_selectedEmergencyId || !validIds.has(_selectedEmergencyId)) {
+    _selectedEmergencyId = allEmergencies[0]?.id || null;
+  }
+  allReports = _selectedEmergencyId
+    ? _rawReports.filter((rep) => rep.emergencyId === _selectedEmergencyId)
+    : [];
 }
 watchEmergencies((em) => {
   allEmergencies = em;

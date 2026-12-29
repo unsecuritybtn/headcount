@@ -241,7 +241,14 @@ onSnapshot(
   }
 );
 
-watchEmergencies((em) => { allEmergencies = em; renderEmergencyBanner(); });
+watchEmergencies((em) => {
+  allEmergencies = em;
+  renderEmergencyBanner();
+  const activeCount = em.filter((e) => e.active !== false).length;
+  if (typeof window.updateAppBadge === "function") {
+    window.updateAppBadge(activeCount);
+  }
+});
 
 // ── EXPLICIT EXACT LOCATION PERMISSION ──
 async function requestExactLocation() {
