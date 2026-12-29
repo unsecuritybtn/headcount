@@ -1,8 +1,22 @@
 {
-  "name": "DrukSafe Emergency Headcount",
-  "short_name": "DrukSafe",
-  "start_url": "./index.html",
+  "name": "UN Safety",
+  "short_name": "UN Safety",
+  "start_url": "/index.html",
   "display": "standalone",
   "background_color": "#0f172a",
-  "theme_color": "#0f172a"
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icons/un-headcount.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/un-headcount.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
