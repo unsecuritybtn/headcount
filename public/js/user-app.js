@@ -731,3 +731,46 @@ syncInlineWardenAccess();
   const origWatch = window.requestAnimationFrame;
   setInterval(renderMyReportCard, 1200);
 })();
+
+// --- App Icon Badge & Push Notification Helpers ---
+import { getMessaging as _getMessaging, getToken as _getToken } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
+import { doc as _fcmDoc, setDoc as _fcmSetDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const VAPID_KEY = 'BBP75BzZ7TdanRg1NNPaEhK9E9Ej62iyvLtHn4hUn-JwfNAv4oZiuDZZT-ssqiGupu-OZzP3rBKs2bJ2XjAMt78';
+
+export async function updateAppBadge(unreportedCount) {
+  if ('setAppBadge' in navigator) {
+    try {
+      if (unreportedCount > 0) {
+        await navigator.setAppBadge(unreportedCount);
+      } else {
+        await navigator.clearAppBadge();
+      }
+    } catch (err) {
+      console.warn('Badge update failed:', err);
+    }
+  }
+}
+
+export async function enablePushNotifications(userId, db, app) {
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    alert('Please allow notifications to receive UN Safety alerts.');
+    return null;
+  }
+
+  const reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+  const messaging = _getMessaging(app);
+  const token = await _getToken(messaging, {
+    vapidKey: VAPID_KEY,
+    serviceWorkerRegistration: reg
+  });
+
+  if (token && userId) {
+    await _fcmSetDoc(_fcmDoc(db, 'fcmTokens', userId), { token, updatedAt: Date.now() }, { merge: true });
+  }
+  return token;
+}
+
+window.updateAppBadge = updateAppBadge;
+window.enablePushNotifications = enablePushNotifications;
