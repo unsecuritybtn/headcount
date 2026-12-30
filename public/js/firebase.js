@@ -75,12 +75,19 @@ export async function uploadMedia(file) {
 
 // ── REPORTS ──
 export const submitReport = (data) => {
+  if (!data.emergencyId || !data.userId) {
+    throw new Error("Missing emergencyId or userId — cannot save report.");
+  }
   const reportId = `${data.emergencyId}_${data.userId}`;
-  return setDoc(doc(db, "reports", reportId), {
-    ...data,
-    updatedAt: Date.now(),
-    createdAt: data.createdAt || Date.now()
-  });
+  return setDoc(
+    doc(db, "reports", reportId),
+    {
+      ...data,
+      updatedAt: Date.now(),
+      createdAt: data.createdAt || Date.now()
+    },
+    { merge: true }
+  );
 };
 export const watchReports = (cb) =>
   onSnapshot(query(reportsRef, orderBy("createdAt", "desc")), (snap) =>
