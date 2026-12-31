@@ -156,18 +156,29 @@ $("btnChangeProfile").onclick = () => {
 
 let selectedEmergencyId = null;
 
+function getMyResponseForEmergency(emergencyId) {
+  if (!selectedUser || typeof allReports === "undefined") return null;
+  const uid = selectedUser.id || selectedUser.empId || selectedUser.email || "";
+  return allReports.find(
+    (r) => r.emergencyId === emergencyId && (r.userId === uid || r.email === selectedUser.email || r.name === selectedUser.name)
+  ) || null;
+}
+
+function updateBadgeFromUnreported(active) {
+  if (typeof window.updateAppBadge !== "function") return;
+  const unreported = active.filter((e) => !getMyResponseForEmergency(e.id)).length;
+  window.updateAppBadge(unreported);
+}
+
 function renderEmergencyBanner() {
   const active = allEmergencies.filter((e) => e.active !== false);
   const el = $("emergencyBanner");
   const card = $("checkInCard");
   const form = $("checkInForm");
 
-  // Sync app icon badge
-  if (typeof window.updateAppBadge === "function") {
-    window.updateAppBadge(active.length);
-  }
+  // Update app badge to ONLY count UNREPORTED active emergencies
+  updateBadgeFromUnreported(active);
 
-  // No active emergencies: hide reporting form completely
   if (!active.length) {
     selectedEmergencyId = null;
     if (card) card.classList.add("hidden");
@@ -181,46 +192,65 @@ function renderEmergencyBanner() {
     return;
   }
 
-  // Keep selectedEmergencyId valid (default to newest active emergency)
   if (!selectedEmergencyId || !active.some((e) => e.id === selectedEmergencyId)) {
     selectedEmergencyId = active[0].id;
   }
   const current = active.find((e) => e.id === selectedEmergencyId);
+  const myCurrentResp = getMyResponseForEmergency(current.id);
 
-  // Show reporting card & form
   if (card && selectedUser) card.classList.remove("hidden");
   if (form) form.classList.remove("hidden");
 
-  // Dropdown selector when multiple active emergencies exist
-  const selectorHtml = active.length > 1
-    ? `<div class="mb-3">
-        <label class="block text-xs font-semibold mb-1">Select Emergency (${active.length} active):</label>
-        <select id="userEmergencySelect" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-medium">
-          ${active.map((a) => `<option value="${a.id}" ${a.id === selectedEmergencyId ? "selected" : ""}>${a.title} (${a.severity || "ALERT"})</option>`).join("")}
-        </select>
-      </div>`
-    : "";
+  // Render clickable list of active emergencies
+  const listHtml = active.map((a) => {
+    const isSelected = a.id === selectedEmergencyId;
+    const resp = getMyResponseForEmergency(a.id);
+    const badge = resp
+      ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Responded: ${resp.status || "SAFE"}</span>`
+      : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800">Needs Response</span>`;
+    const borderCls = isSelected
+      ? "border-2 border-blue-600 bg-blue-50/40"
+      : "border border-slate-200 bg-white hover:bg-slate-50";
+
+    return `<button type="button" data-emerg-id="${a.id}" class="emerg-item-btn w-full text-left p-3 rounded-xl ${borderCls} transition mb-2">
+      <div class="flex items-center justify-between gap-2">
+        <p class="font-bold text-sm text-slate-900">${a.title || "UN Safety Alert"} <span class="text-xs font-normal text-slate-500">(${a.severity || "ALERT"})</span></p>
+        ${badge}
+      </div>
+      <p class="text-xs text-slate-600 mt-1">${a.message || ""}</p>
+    </button>`;
+  }).join("");
 
   const colorCls = current.severity === "CRITICAL"
     ? "border-red-600 bg-red-50 text-red-900"
     : "border-amber-500 bg-amber-50 text-amber-900";
 
+  const existingRespBanner = myCurrentResp
+    ? `<div class="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+         <strong>Your current response:</strong> ${myCurrentResp.status || "Submitted"}${myCurrentResp.location ? " — " + myCurrentResp.location : ""}
+       </div>`
+    : `<div class="mt-2 p-2 rounded-lg bg-white/70 border border-dashed border-slate-300 text-slate-700 text-xs">
+         You have not responded to this emergency yet.
+       </div>`;
+
   if (el) {
     el.innerHTML = `
+      <div class="mb-3">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Active Emergencies (${active.length}) — tap one to respond</p>
+        ${listHtml}
+      </div>
       <div class="border-l-4 ${colorCls} p-3 rounded-r-lg text-sm">
-        ${selectorHtml}
         <p class="text-[11px] uppercase tracking-wide font-semibold opacity-75">Responding to:</p>
         <p class="font-bold">${current.title} (${current.severity || "ALERT"})</p>
-        <p class="text-xs mt-0.5">${current.message || ""}</p>
+        ${existingRespBanner}
       </div>`;
 
-    const sel = $("userEmergencySelect");
-    if (sel) {
-      sel.onchange = () => {
-        selectedEmergencyId = sel.value;
+    el.querySelectorAll(".emerg-item-btn").forEach((btn) => {
+      btn.onclick = () => {
+        selectedEmergencyId = btn.getAttribute("data-emerg-id");
         renderEmergencyBanner();
       };
-    }
+    });
   }
 }
 
