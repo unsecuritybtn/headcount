@@ -16,7 +16,7 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install firebase-admin tsx
+        run: npm install firebase-admin @google-cloud/firestore tsx
 
       - name: Write Firebase Service Account key
         env:
