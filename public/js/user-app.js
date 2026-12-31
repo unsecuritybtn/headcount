@@ -154,18 +154,74 @@ $("btnChangeProfile").onclick = () => {
   if ($("checkInCard")) $("checkInCard").classList.add("hidden");
 };
 
+let selectedEmergencyId = null;
+
 function renderEmergencyBanner() {
-  const active = allEmergencies.filter((e) => e.active);
+  const active = allEmergencies.filter((e) => e.active !== false);
   const el = $("emergencyBanner");
+  const card = $("checkInCard");
+  const form = $("checkInForm");
+
+  // Sync app icon badge
+  if (typeof window.updateAppBadge === "function") {
+    window.updateAppBadge(active.length);
+  }
+
+  // No active emergencies: hide reporting form completely
   if (!active.length) {
-    el.innerHTML = `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">No active emergency. You're all clear.</div>`;
+    selectedEmergencyId = null;
+    if (card) card.classList.add("hidden");
+    if (form) form.classList.add("hidden");
+    if (el) {
+      el.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-center">
+        <p class="text-sm font-bold">No active emergencies</p>
+        <p class="text-xs mt-1">You're all clear. Any new alerts will appear here.</p>
+      </div>`;
+    }
     return;
   }
-  el.innerHTML = active.map((a) => `
-    <div class="border-l-4 ${a.severity === "CRITICAL" ? "border-red-600 bg-red-50 text-red-900" : "border-amber-500 bg-amber-50 text-amber-900"} p-3 rounded-r-lg text-sm">
-      <p class="font-bold">ACTIVE EMERGENCY: ${a.title} (${a.severity})</p>
-      <p class="text-xs mt-0.5">${a.message}</p>
-    </div>`).join("");
+
+  // Keep selectedEmergencyId valid (default to newest active emergency)
+  if (!selectedEmergencyId || !active.some((e) => e.id === selectedEmergencyId)) {
+    selectedEmergencyId = active[0].id;
+  }
+  const current = active.find((e) => e.id === selectedEmergencyId);
+
+  // Show reporting card & form
+  if (card && selectedUser) card.classList.remove("hidden");
+  if (form) form.classList.remove("hidden");
+
+  // Dropdown selector when multiple active emergencies exist
+  const selectorHtml = active.length > 1
+    ? `<div class="mb-3">
+        <label class="block text-xs font-semibold mb-1">Select Emergency (${active.length} active):</label>
+        <select id="userEmergencySelect" class="w-full p-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-medium">
+          ${active.map((a) => `<option value="${a.id}" ${a.id === selectedEmergencyId ? "selected" : ""}>${a.title} (${a.severity || "ALERT"})</option>`).join("")}
+        </select>
+      </div>`
+    : "";
+
+  const colorCls = current.severity === "CRITICAL"
+    ? "border-red-600 bg-red-50 text-red-900"
+    : "border-amber-500 bg-amber-50 text-amber-900";
+
+  if (el) {
+    el.innerHTML = `
+      <div class="border-l-4 ${colorCls} p-3 rounded-r-lg text-sm">
+        ${selectorHtml}
+        <p class="text-[11px] uppercase tracking-wide font-semibold opacity-75">Responding to:</p>
+        <p class="font-bold">${current.title} (${current.severity || "ALERT"})</p>
+        <p class="text-xs mt-0.5">${current.message || ""}</p>
+      </div>`;
+
+    const sel = $("userEmergencySelect");
+    if (sel) {
+      sel.onchange = () => {
+        selectedEmergencyId = sel.value;
+        renderEmergencyBanner();
+      };
+    }
+  }
 }
 
 $("checkInForm").onsubmit = async (e) => {
