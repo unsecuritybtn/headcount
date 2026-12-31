@@ -70,3 +70,4 @@ node_modules/
 
 android-twa/android.keystore
 android-twa/app-release-signed.apk
+serviceAccountKey.json

@@ -1,0 +1,31 @@
+name: Send Emergency Push Alert
+
+on:
+  workflow_dispatch:
+
+jobs:
+  send-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install firebase-admin tsx
+
+      - name: Write Firebase Service Account key
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: echo "$FIREBASE_SA" > serviceAccountKey.json
+
+      - name: Send FCM push notification
+        run: npx tsx scripts/send-alert.ts
+
+      - name: Clean up key file
+        if: always()
+        run: rm -f serviceAccountKey.json
